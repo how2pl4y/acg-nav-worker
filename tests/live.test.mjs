@@ -58,7 +58,19 @@ test("workerd resolves AuthService, KV and the shipped UI asset", async () => {
     });
     const cookie = "__Host-1017s=" + session;
     const authHeaders = { cookie };
-    assert.equal((await fetch("/")).status, 200);
+    const homepage = await fetch("/");
+    assert.equal(homepage.status, 200);
+    const homepageHtml = await homepage.text();
+    assert.match(homepageHtml, /<svg class="sky-decoration"/);
+    for (const weight of [400, 500]) {
+      const file = `/assets/echo/fonts/wenkai-${weight}-ui.woff2`;
+      assert.ok(homepageHtml.includes(file));
+      const response = await fetch(file);
+      assert.equal(response.status, 200);
+      const bytes = await response.arrayBuffer();
+      assert.equal(new TextDecoder().decode(bytes.slice(0, 4)), "wOF2");
+      assert.ok(bytes.byteLength < 200_000);
+    }
     const logo = await fetch("/assets/echo/logo/1017-echo-unified-bilingual.svg");
     assert.equal(logo.status, 200);
     assert.match(logo.headers.get("content-type"), /svg/);

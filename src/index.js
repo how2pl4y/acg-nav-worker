@@ -1,4 +1,5 @@
 import { AuthError, create1017Key } from "./1017k.js";
+import { BRAND_SYMBOL_SVG, BRAND_EN_SVG, BRAND_ZH_SVG, SKY_SVG, CARD_ICON_PATHS } from "./echo-art.js";
 
 // 标准 admin 组在应用端拥有 links.manage；中心无需额外下发详细权限。
 const ADMIN_ACCESS = { role: "admin" };
@@ -348,11 +349,11 @@ async function handleApiLinks(request, env) {
 
 const SITE_NAME = "1017号回响";
 const BRAND_NAME = "1017号回响 · #1017 ECHO";
-const BRAND_SYMBOL = "/assets/echo/logo/1017-echo-unified-symbol.svg";
-const BRAND_EN = "/assets/echo/logo/1017-echo-unified-en.svg";
-const BRAND_ZH = "/assets/echo/logo/1017-echo-unified-zh.svg";
-const BRAND_LINK = `<a class="brand" href="/" aria-label="${BRAND_NAME}，返回首页"><img src="${BRAND_EN}" alt="" width="622" height="128"></a>`;
-const BRAND_HEAD = `<link rel="icon" type="image/svg+xml" href="${BRAND_SYMBOL}">
+const BRAND_LINK = `<a class="brand" href="/" aria-label="${BRAND_NAME}，返回首页">${BRAND_EN_SVG}</a>`;
+const FAVICON = `data:image/svg+xml,${encodeURIComponent(BRAND_SYMBOL_SVG)}`;
+const BRAND_HEAD = `<link rel="icon" type="image/svg+xml" href="${FAVICON}">
+  <link rel="preload" href="/assets/echo/fonts/wenkai-400-ui.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/echo/fonts/wenkai-500-ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/echo/fonts/fonts.css">`;
 
 // 全站共用的品牌颜色、字体、背景与交互样式。
@@ -389,16 +390,18 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   min-height: 100vh;
-  background: url("/assets/echo/sky.svg") center / cover no-repeat,
-    linear-gradient(145deg, var(--bg1) 0%, var(--bg2) 48%, var(--bg3) 100%);
-  background-attachment: fixed, scroll;
-  background-color: var(--bg3);
+  isolation: isolate;
+  background: linear-gradient(145deg, var(--bg1) 0%, var(--bg2) 48%, var(--bg3) 100%);
   color: var(--text);
   font-family: var(--font);
   font-size: 16px;
   line-height: 1.6;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
+}
+.sky-decoration {
+  position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%;
+  pointer-events: none; overflow: hidden;
 }
 a { color: inherit; }
 h1, h2, h3 { margin: 0; font-weight: 500; letter-spacing: -.01em; line-height: 1.25; }
@@ -415,7 +418,7 @@ main { padding-top: 30px; }
   height: 64px; border-bottom: 1px solid var(--border);
 }
 .brand { display: inline-flex; align-items: center; min-width: 0; text-decoration: none; border-radius: 8px; }
-.brand img { display: block; width: clamp(162px, 52vw, 214px); max-width: 100%; height: auto; }
+.brand svg { display: block; width: clamp(162px, 52vw, 214px); max-width: 100%; height: auto; }
 .topbar-link, .topbar-user {
   font-size: 16px; color: var(--muted); text-decoration: none;
   padding: 8px 12px; border-radius: 999px; border: 1px solid transparent;
@@ -450,7 +453,7 @@ main { padding-top: 30px; }
 /* 首页品牌与卡片 */
 .hero { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .hero-title { width: min(328px, 100%); line-height: 1; }
-.hero-title img { display: block; width: 100%; height: auto; }
+.hero-title svg { display: block; width: 100%; height: auto; }
 .hero .lede { margin: 3px 0 0 0; font-size: 18px; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 32px; }
 .card {
@@ -470,10 +473,13 @@ main { padding-top: 30px; }
 .card:active { transform: translateY(-1px); }
 .card-icon {
   flex: none; width: 44px; height: 44px; border-radius: 13px;
-  display: grid; place-items: center; font-size: 22px; line-height: 1;
+  display: grid; place-items: center;
+  color: color-mix(in srgb, var(--accent) 56%, #342d48);
   background: color-mix(in srgb, var(--accent) 13%, #fff);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
 }
+.card-icon svg { display: block; width: 28px; height: 28px; }
+.card-icon text { font-family: var(--font), "Segoe UI Emoji", "Apple Color Emoji", sans-serif; }
 .card-body { min-width: 0; flex: 1; display: flex; flex-direction: column; }
 .card-title { font-size: 18px; font-weight: 500; overflow-wrap: anywhere; line-height: 1.5; }
 .card-meta { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; line-height: 1.5; }
@@ -574,6 +580,15 @@ function hostOf(url) {
   }
 }
 
+function renderCardIcon(icon) {
+  const value = String(icon || "🔗");
+  const paths = CARD_ICON_PATHS.get(value.replace(/[\uFE0E\uFE0F]/g, ""));
+  // 未收录的自定义图标依旧显示原始内容，并且只作为转义后的 SVG 文本。
+  const fit = [...value].length > 2 ? ' textLength="22" lengthAdjust="spacingAndGlyphs"' : "";
+  const content = paths || `<text x="12" y="12" text-anchor="middle" dominant-baseline="central" font-size="17" fill="currentColor" stroke="none"${fit}>${escapeHtml(value)}</text>`;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${content}</svg>`;
+}
+
 async function handleHome(request, env) {
   const links = (await getLinks(env)) || [];
 
@@ -582,9 +597,7 @@ async function handleHome(request, env) {
       const host = hostOf(l.url);
       return `
       <a class="card" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">
-        <span class="card-icon" style="--accent:${escapeHtml(normalizeColor(l.color))}">${escapeHtml(
-        l.icon || "🔗"
-      )}</span>
+        <span class="card-icon" style="--accent:${escapeHtml(normalizeColor(l.color))}">${renderCardIcon(l.icon)}</span>
         <span class="card-body">
           <span class="card-title">${escapeHtml(l.title)}</span>
           <span class="card-meta">${escapeHtml(l.desc || host || l.url)}</span>
@@ -615,6 +628,7 @@ async function handleHome(request, env) {
   </script>
 </head>
 <body>
+  ${SKY_SVG}
   <div class="shell">
     <div class="topbar">
       ${BRAND_LINK}
@@ -623,7 +637,7 @@ async function handleHome(request, env) {
 
     <main>
       <div class="hero">
-        <h1 class="hero-title"><img src="${BRAND_ZH}" alt="${SITE_NAME}" width="547" height="128"></h1>
+        <h1 class="hero-title">${BRAND_ZH_SVG}</h1>
         <p class="lede">来自另一条时间线的信号，已成功接收。</p>
       </div>
 
@@ -1086,10 +1100,11 @@ function authPage(title, message, login = false, returnTo = "/admin", account = 
   <script type="module" src="/assets/1017k-ui.js"></script>
 </head>
 <body>
+  ${SKY_SVG}
   <div class="auth-wrap">
     <div class="auth-card">
       <div class="auth-head">
-        <img class="auth-mark" src="${BRAND_SYMBOL}" alt="" width="48" height="48">
+        ${BRAND_SYMBOL_SVG}
         <div><h1>${escapeHtml(title)}</h1><p>${SITE_NAME}</p></div>
       </div>
       <div class="auth-form">
@@ -1184,6 +1199,7 @@ async function handleAdmin(request, env) {
   <script type="module" src="/assets/1017k-ui.js"></script>
 </head>
 <body>
+  ${SKY_SVG}
   <div class="shell">
     <div class="topbar">
       ${BRAND_LINK}

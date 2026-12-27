@@ -115,11 +115,14 @@ test("public home and existing KV shape survive without auth configuration", asy
   assert.equal(home.status, 200);
   const html = await home.text();
   assert.match(html, /旧链接 A/);
-  assert.match(html, /<h1 class="hero-title"><img[^>]*1017-echo-unified-zh\.svg[^>]*alt="1017号回响"/);
+  assert.match(html, /<h1 class="hero-title"><svg[^>]*class="hero-art"[^>]*aria-label="1017号回响"/);
+  assert.match(html, /<svg class="sky-decoration" aria-hidden="true"/);
+  assert.match(html, /href="data:image\/svg\+xml,/);
+  assert.doesNotMatch(html, /(?:src|href)="\/assets\/echo\/(?:logo\/|sky\.svg)/);
   assert.match(html, /来自另一条时间线的信号，已成功接收。/);
   assert.match(html, /<footer class="footer">\s*<span>2 个信号节点<\/span>\s*<\/footer>/);
   assert.match(html, /href="\/assets\/echo\/fonts\/fonts\.css"/);
-  assert.match(html, /<a class="brand" href="\/" aria-label="1017号回响 · #1017 ECHO，返回首页"><img[^>]*1017-echo-unified-en\.svg[^>]*><\/a>/);
+  assert.match(html, /<a class="brand" href="\/" aria-label="1017号回响 · #1017 ECHO，返回首页"><svg[^>]*class="brand-art"[^>]*aria-hidden="true"/);
   assert.deepEqual(await (await f.call("/api/links", {}, env)).json(), initialLinks);
   assert.equal((await f.call("/api/links", {}, {})).status, 500);
   assert.equal((await f.call("/", {}, {})).status, 200);
@@ -133,6 +136,22 @@ test("public home and existing KV shape survive without auth configuration", asy
   const ui = await f.call("/assets/1017k-ui.js", {}, env);
   assert.match(ui.headers.get("content-type"), /javascript/);
   assert.match(await ui.text(), /customElements.define/);
+});
+
+test("card icons render as inline SVG and preserve custom icon data", async () => {
+  const f = fixture();
+  const icons = ["☁️", "📧", "ℹ", "📁", "🔗", "📙", "🎬", "🤖", "💻", "自定义", '<script>alert(1)</script>'];
+  const links = icons.map((icon, index) => ({ ...initialLinks[0], id: String(index), icon }));
+  f.data.set("links", JSON.stringify(links));
+  const html = await (await f.call("/")).text();
+  const rendered = [...html.matchAll(/<span class="card-icon"[^>]*>(<svg[\s\S]*?<\/svg>)<\/span>/g)].map((match) => match[1]);
+  assert.equal(rendered.length, icons.length);
+  assert.equal(new Set(rendered.slice(0, 9)).size, 9);
+  for (const svg of rendered.slice(0, 9)) assert.match(svg, /<(?:path|rect|circle)\b/);
+  assert.match(rendered[9], /<text[^>]*>自定义<\/text>/);
+  assert.match(rendered[10], /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.doesNotMatch(rendered[10], /<script>/);
+  assert.deepEqual(await f.links(), links);
 });
 
 test("SDK login and callback preserve the original admin path and validate PKCE", async () => {
@@ -169,7 +188,7 @@ test("admin pages and every write use the standard admin group with application-
   assert.equal(admin.status, 200);
   assert.match(admin.headers.get("cache-control"), /no-store/);
   const html = await admin.text();
-  assert.match(html, /<a class="brand" href="\/" aria-label="1017号回响 · #1017 ECHO，返回首页"><img[^>]*1017-echo-unified-en\.svg[^>]*><\/a>/);
+  assert.match(html, /<a class="brand" href="\/" aria-label="1017号回响 · #1017 ECHO，返回首页"><svg[^>]*class="brand-art"[^>]*aria-hidden="true"/);
   for (const x of ["key1017-account", "btn-save", "btn-del", "btn-add", "drag-handle", "btn-order-save", "/auth/csrf", "X-CSRF-Token"]) {
     assert.ok(html.includes(x), x);
   }
