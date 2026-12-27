@@ -609,6 +609,36 @@ async function handleHome(request, env) {
       -webkit-user-select: none;
       user-select: none;
     }
+
+
+    #echo-intro {
+      position:fixed; inset:0; margin:0; padding:0; border:0;
+      width:100%; height:100%; max-width:none; max-height:none;
+      background:transparent; overflow:hidden; cursor:pointer;
+    }
+    #echo-intro::backdrop { background:transparent }
+    #echo-intro .paper { position:absolute; inset:0; background:#fbfcfd }
+    #echo-intro img { position:relative; width:100%; height:100%; display:block; transform-origin:50% 50% }
+    #echo-intro button {
+      position:absolute; right:max(12px,env(safe-area-inset-right));
+      top:max(10px,env(safe-area-inset-top)); background:transparent;
+      padding:12px 16px; color:#647786; cursor:pointer;
+      border:none; font:13px system-ui,sans-serif;
+    }
+    #echo-intro button:focus-visible { outline:none; text-decoration:underline; text-underline-offset:5px; text-decoration-color:#afc2cd }
+    /* 保留标题的布局尺寸，整个移动过程中只显示动画里的标志。 */
+    #echo-intro[open] ~ .shell { visibility:hidden }
+    @keyframes echo-enter {
+      from { opacity:0; visibility:hidden }
+      to { opacity:1; visibility:visible }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .shell.echo-arrived :is(.topbar, .lede, .grid > *, .footer) {
+        animation:echo-enter .36s cubic-bezier(.22,.61,.36,1) var(--enter-delay, 0ms) backwards;
+      }
+      .shell.echo-arrived .card:focus-visible { animation:none }
+    }
+    #echo-intro { touch-action:none; overscroll-behavior:contain }
   </style>
   <script>
     document.addEventListener("contextmenu", (event) => event.preventDefault());
@@ -616,6 +646,83 @@ async function handleHome(request, env) {
   </script>
 </head>
 <body>
+  <dialog id="echo-intro" aria-label="1017号回响">
+    <span class="paper" aria-hidden="true"></span>
+    <img alt="" draggable="false" fetchpriority="high">
+    <button type="button" aria-label="跳过开场动画">跳过</button>
+  </dialog>
+  <script>
+    (() => {
+      const box = document.getElementById("echo-intro");
+      const image = box.querySelector("img");
+      const motion = matchMedia("(prefers-reduced-motion: reduce)");
+      const key = "echo:intro:signature";
+      if (!box.showModal || !image.animate || motion.matches || location.hash || document.hidden) return box.remove();
+      try { if (sessionStorage.getItem(key)) return box.remove(); }
+      catch { return box.remove(); }
+
+      let timer, flight;
+      function end() {
+        clearTimeout(timer);
+        image.onload = image.onerror = null;
+        if (flight) flight.onfinish = null;
+        removeEventListener("pagehide", end);
+        removeEventListener("resize", end);
+        motion.removeEventListener("change", end);
+        if (box.open) box.close();
+        box.remove();
+      }
+      function finishLanding() {
+        if (!box.open) return;
+        const shell = document.querySelector(".shell");
+        const cards = shell.querySelectorAll(".grid > *");
+        const step = Math.min(85, 1000 / Math.max(1, cards.length - 1));
+        cards.forEach((card, index) => {
+          card.style.setProperty("--enter-delay", (110 + index * step) + "ms");
+        });
+        shell.querySelector(".footer").style.setProperty("--enter-delay", (110 + cards.length * step) + "ms");
+        // 同一帧完成标题交接。卡片在延迟期间保持不可见。
+        shell.classList.add("echo-arrived");
+        end();
+      }
+      function land() {
+        // 使用 SVG 自身到视口的坐标变换，确保标志和实际标题逐点重合。
+        const title = document.querySelector(".hero-art");
+        const frame = image.getBoundingClientRect();
+        const ctm = title?.getScreenCTM();
+        if (!ctm || !frame.width || !frame.height || !ctm.a) return end();
+        const center = new DOMPoint(268.58,64).matrixTransform(ctm);
+        const dx = center.x - frame.left - frame.width/2;
+        const dy = center.y - frame.top - frame.height/2;
+        const ratio = ctm.a / Math.min(frame.width/704, frame.height/708);
+        addEventListener("resize", end, { once:true });
+        // 明确给出起止变换，首帧无需等待浏览器计算 CSS 过渡。
+        const target = "translate("+dx+"px,"+dy+"px) scale("+ratio+")";
+        timer = setTimeout(end, 1500);
+        flight = image.animate(
+          [{transform:"translate(0px,0px) scale(1)"}, {transform:target}],
+          {duration:620, easing:"cubic-bezier(.63,0,.17,1)", fill:"forwards"}
+        );
+        flight.onfinish = finishLanding;
+        box.querySelector(".paper").animate([{opacity:1}, {opacity:0}],
+          {duration:460, delay:120, easing:"ease", fill:"forwards"});
+        box.querySelector("button").animate([{opacity:1}, {opacity:0}],
+          {duration:120, fill:"forwards"});
+      }
+      box.onclick = box.oncancel = end;
+      image.onerror = end;
+      image.onload = () => {
+        clearTimeout(timer);
+        try { sessionStorage.setItem(key, "seen"); } catch {}
+        timer = setTimeout(land, 1850);
+      };
+      addEventListener("pagehide", end);
+      motion.addEventListener("change", end);
+      box.showModal();
+      timer = setTimeout(end, 1100);
+      image.src = "/assets/echo/intro.svg";
+    })();
+  </script>
   ${SKY_SVG}
   <div class="shell">
     <div class="topbar">
