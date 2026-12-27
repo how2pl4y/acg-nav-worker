@@ -1,5 +1,5 @@
 import { AuthError, create1017Key } from "./1017k.js";
-import { BRAND_SYMBOL_SVG, BRAND_EN_SVG, BRAND_ZH_SVG, SKY_SVG, CARD_ICON_PATHS } from "./echo-art.js";
+import { BRAND_SYMBOL_SVG, BRAND_EN_SVG, BRAND_ZH_SVG, SKY_SVG } from "./echo-art.js";
 
 // 标准 admin 组在应用端拥有 links.manage；中心无需额外下发详细权限。
 const ADMIN_ACCESS = { role: "admin" };
@@ -473,13 +473,10 @@ main { padding-top: 30px; }
 .card:active { transform: translateY(-1px); }
 .card-icon {
   flex: none; width: 44px; height: 44px; border-radius: 13px;
-  display: grid; place-items: center;
-  color: color-mix(in srgb, var(--accent) 56%, #342d48);
+  display: grid; place-items: center; font-size: 22px; line-height: 1;
   background: color-mix(in srgb, var(--accent) 13%, #fff);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
 }
-.card-icon svg { display: block; width: 28px; height: 28px; }
-.card-icon text { font-family: var(--font), "Segoe UI Emoji", "Apple Color Emoji", sans-serif; }
 .card-body { min-width: 0; flex: 1; display: flex; flex-direction: column; }
 .card-title { font-size: 18px; font-weight: 500; overflow-wrap: anywhere; line-height: 1.5; }
 .card-meta { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; line-height: 1.5; }
@@ -580,15 +577,6 @@ function hostOf(url) {
   }
 }
 
-function renderCardIcon(icon) {
-  const value = String(icon || "🔗");
-  const paths = CARD_ICON_PATHS.get(value.replace(/[\uFE0E\uFE0F]/g, ""));
-  // 未收录的自定义图标依旧显示原始内容，并且只作为转义后的 SVG 文本。
-  const fit = [...value].length > 2 ? ' textLength="22" lengthAdjust="spacingAndGlyphs"' : "";
-  const content = paths || `<text x="12" y="12" text-anchor="middle" dominant-baseline="central" font-size="17" fill="currentColor" stroke="none"${fit}>${escapeHtml(value)}</text>`;
-  return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${content}</svg>`;
-}
-
 async function handleHome(request, env) {
   const links = (await getLinks(env)) || [];
 
@@ -597,7 +585,7 @@ async function handleHome(request, env) {
       const host = hostOf(l.url);
       return `
       <a class="card" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">
-        <span class="card-icon" style="--accent:${escapeHtml(normalizeColor(l.color))}">${renderCardIcon(l.icon)}</span>
+        <span class="card-icon" style="--accent:${escapeHtml(normalizeColor(l.color))}">${escapeHtml(l.icon || "🔗")}</span>
         <span class="card-body">
           <span class="card-title">${escapeHtml(l.title)}</span>
           <span class="card-meta">${escapeHtml(l.desc || host || l.url)}</span>

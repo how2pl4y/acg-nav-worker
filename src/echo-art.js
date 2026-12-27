@@ -68,26 +68,3 @@ export const SKY_SVG = `<svg class="sky-decoration" aria-hidden="true" focusable
   </g>
   <circle cx="54" cy="1004" r="150" fill="url(#echo-sky-near)" stroke="#fff7fe" stroke-opacity=".5" stroke-width="2"/>
 </svg>`;
-
-// 以管理后台保存的 icon 为键映射线条图标，现有图标字段和自定义输入继续有效。
-const cloud = '<path d="M7 18h10.5a4.5 4.5 0 0 0 .3-9 6 6 0 0 0-11.4 1.6A3.7 3.7 0 0 0 7 18Z"/>';
-const mail = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.8 7 6.9 5.6a2.1 2.1 0 0 0 2.6 0L20.2 7"/>';
-const chat = '<path d="M20.5 11a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3-.5L4 21l1.5-4.5A8.5 8.5 0 1 1 20.5 11Z"/><path d="M8 11h.1m3.9 0h.1m3.9 0h.1" stroke-width="2.6"/>';
-const folder = '<path d="M3 7V6.5A2 2 0 0 1 5 4.5h4l2 2h8A2 2 0 0 1 21 8.5V9"/><rect x="3" y="9" width="18" height="11" rx="2"/>';
-const chain = '<path d="m10 13 4-4m-5.1.7-1.8 1.8a4 4 0 0 0 5.7 5.7l2.4-2.4a4 4 0 0 0 0-5.7M15.1 14.3l1.8-1.8a4 4 0 0 0-5.7-5.7L8.8 9.2a4 4 0 0 0 0 5.7"/>';
-const notebook = '<rect x="5.5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 3.5v17M11.5 8h5m-5 4h5m-5 4H15"/>';
-const video = '<path d="M4 10h16v8.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V10Zm0 0-.7-4.2a1 1 0 0 1 .8-1.2l14.7-2.4a1 1 0 0 1 1.2.8l.7 4.2L4 10Zm4.5-6.1 2.7 3.7m3-4.7 2.7 3.7"/><path d="m10 12.6 4.5 2.6-4.5 2.6Z"/>';
-const robot = '<rect x="5" y="7" width="14" height="13" rx="3"/><path d="M12 7V4m-7 8H3v4h2m14-4h2v4h-2m-9 1h4"/><circle cx="12" cy="3" r="1"/><path d="M9 12h.1m5.9 0h.1" stroke-width="2.6"/>';
-const laptop = '<rect x="5" y="4" width="14" height="12" rx="1.5"/><path d="M5 16 3 19a1 1 0 0 0 1 1.5h16a1 1 0 0 0 1-1.5l-2-3m-9.5 2h5"/>';
-
-export const CARD_ICON_PATHS = new Map([
-  ["☁", cloud], ["🌥", cloud], ["🌩", cloud],
-  ["📧", mail], ["✉", mail], ["📨", mail],
-  ["ℹ", chat], ["💬", chat], ["🗨", chat],
-  ["📁", folder], ["📂", folder],
-  ["🔗", chain],
-  ["📙", notebook], ["📓", notebook], ["📒", notebook], ["📔", notebook], ["📝", notebook], ["📚", notebook],
-  ["🎬", video], ["🎥", video], ["📹", video], ["▶", video],
-  ["🤖", robot],
-  ["💻", laptop], ["🖥", laptop],
-]);

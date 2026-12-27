@@ -138,18 +138,16 @@ test("public home and existing KV shape survive without auth configuration", asy
   assert.match(await ui.text(), /customElements.define/);
 });
 
-test("card icons render as inline SVG and preserve custom icon data", async () => {
+test("card icons display the original emoji and preserve custom icon data", async () => {
   const f = fixture();
   const icons = ["☁️", "📧", "ℹ", "📁", "🔗", "📙", "🎬", "🤖", "💻", "自定义", '<script>alert(1)</script>'];
   const links = icons.map((icon, index) => ({ ...initialLinks[0], id: String(index), icon }));
   f.data.set("links", JSON.stringify(links));
   const html = await (await f.call("/")).text();
-  const rendered = [...html.matchAll(/<span class="card-icon"[^>]*>(<svg[\s\S]*?<\/svg>)<\/span>/g)].map((match) => match[1]);
+  const rendered = [...html.matchAll(/<span class="card-icon"[^>]*>([\s\S]*?)<\/span>/g)].map((match) => match[1]);
   assert.equal(rendered.length, icons.length);
-  assert.equal(new Set(rendered.slice(0, 9)).size, 9);
-  for (const svg of rendered.slice(0, 9)) assert.match(svg, /<(?:path|rect|circle)\b/);
-  assert.match(rendered[9], /<text[^>]*>自定义<\/text>/);
-  assert.match(rendered[10], /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.deepEqual(rendered.slice(0, 10), icons.slice(0, 10));
+  assert.equal(rendered[10], "&lt;script&gt;alert(1)&lt;/script&gt;");
   assert.doesNotMatch(rendered[10], /<script>/);
   assert.deepEqual(await f.links(), links);
 });

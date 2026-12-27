@@ -126,7 +126,7 @@ npx wrangler deploy --dry-run
 
 ### 品牌资源
 
-最终 Logo 使用设计包原始 SVG 的路径和渐变，随星空装饰一同内联渲染。卡片从原有 `icon` 字段选择统一的线条 SVG，未收录的自定义图标以转义后的 SVG 文本显示，原始图标与颜色数据继续支持编辑。霞鹜文楷 v1.530 Regular/Medium 使用本地 WOFF2，按首屏常用 UI 字符、其他常用字、扩展字及补充平面分包，首页优先下载小字库，其他字按需加载，保留源字体 Unicode 覆盖和 OFL 许可（`public/assets/echo/fonts/OFL.txt`）。
+最终 Logo 使用设计包原始 SVG 的路径和渐变，随星空装饰一同内联渲染。卡片直接显示原有 `icon` 字段中的 Emoji 或自定义图标文本，原始图标与颜色数据继续支持编辑。霞鹜文楷 v1.530 Regular/Medium 使用本地 WOFF2，按首屏常用 UI 字符、其他常用字、扩展字及补充平面分包，首页优先下载小字库，其他字按需加载，保留源字体 Unicode 覆盖和 OFL 许可（`public/assets/echo/fonts/OFL.txt`）。
 
 ---
 ## AI
