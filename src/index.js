@@ -349,8 +349,9 @@ async function handleApiLinks(request, env) {
 const SITE_NAME = "1017号回响";
 const BRAND_NAME = "1017号回响 · #1017 ECHO";
 const BRAND_SYMBOL = "/assets/echo/logo/1017-echo-unified-symbol.svg";
-const BRAND_BILINGUAL = "/assets/echo/logo/1017-echo-unified-bilingual.svg";
-const BRAND_LINK = `<a class="brand" href="/" aria-label="${BRAND_NAME}，返回首页"><img src="${BRAND_SYMBOL}" alt="" width="40" height="40"></a>`;
+const BRAND_EN = "/assets/echo/logo/1017-echo-unified-en.svg";
+const BRAND_ZH = "/assets/echo/logo/1017-echo-unified-zh.svg";
+const BRAND_LINK = `<a class="brand" href="/" aria-label="${BRAND_NAME}，返回首页"><img src="${BRAND_EN}" alt="" width="622" height="128"></a>`;
 const BRAND_HEAD = `<link rel="icon" type="image/svg+xml" href="${BRAND_SYMBOL}">
   <link rel="stylesheet" href="/assets/echo/fonts/fonts.css">`;
 
@@ -413,8 +414,8 @@ main { padding-top: 30px; }
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   height: 64px; border-bottom: 1px solid var(--border);
 }
-.brand { display: inline-flex; align-items: center; text-decoration: none; border-radius: 8px; }
-.brand img { display: block; width: 44px; height: 44px; }
+.brand { display: inline-flex; align-items: center; min-width: 0; text-decoration: none; border-radius: 8px; }
+.brand img { display: block; width: clamp(162px, 52vw, 214px); max-width: 100%; height: auto; }
 .topbar-link, .topbar-user {
   font-size: 16px; color: var(--muted); text-decoration: none;
   padding: 8px 12px; border-radius: 999px; border: 1px solid transparent;
@@ -448,7 +449,7 @@ main { padding-top: 30px; }
 
 /* 首页品牌与卡片 */
 .hero { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.hero-title { width: min(460px, 100%); line-height: 1; }
+.hero-title { width: min(328px, 100%); line-height: 1; }
 .hero-title img { display: block; width: 100%; height: auto; }
 .hero .lede { margin: 3px 0 0 0; font-size: 18px; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 32px; }
@@ -622,7 +623,7 @@ async function handleHome(request, env) {
 
     <main>
       <div class="hero">
-        <h1 class="hero-title"><img src="${BRAND_BILINGUAL}" alt="${BRAND_NAME}" width="1056" height="128"></h1>
+        <h1 class="hero-title"><img src="${BRAND_ZH}" alt="${SITE_NAME}" width="547" height="128"></h1>
         <p class="lede">来自另一条时间线的信号，已成功接收。</p>
       </div>
 
