@@ -25,7 +25,7 @@ function fixture() {
     avatar: null,
     appId: "acg-nav",
     role: "admin",
-    permissions: ["links.manage"],
+    permissions: [],
     sessionExpiresAt: Math.floor(Date.now() / 1000) + 3600,
   };
   let challengeValue;
@@ -68,7 +68,7 @@ function fixture() {
         return ok({ user, sessionToken });
       },
       async getAuthorizedApps() {
-        return ok({ apps: [{ id: "acg-nav", name: "鸽子窝", url: origin + "/", icon: null }] });
+        return ok({ apps: [{ id: "acg-nav", name: "1017号回响", url: origin + "/", icon: null }] });
       },
       async getAvatar() { return ok({ image: null }); },
       async revokeAppSession(input) {
@@ -115,7 +115,11 @@ test("public home and existing KV shape survive without auth configuration", asy
   assert.equal(home.status, 200);
   const html = await home.text();
   assert.match(html, /旧链接 A/);
-  assert.match(html, /<a class="brand" href="\/">.*鸽子窝<\/a>/);
+  assert.match(html, /<h1 class="hero-title"><img[^>]*1017-echo-unified-bilingual\.svg[^>]*alt="1017号回响 · #1017 ECHO"/);
+  assert.match(html, /来自另一条时间线的信号，已成功接收。/);
+  assert.match(html, /<footer class="footer">\s*<span>2 个信号节点<\/span>\s*<\/footer>/);
+  assert.match(html, /href="\/assets\/echo\/fonts\/fonts\.css"/);
+  assert.match(html, /<a class="brand" href="\/" aria-label="1017号回响 · #1017 ECHO，返回首页"><img[^>]*1017-echo-unified-symbol\.svg[^>]*><\/a>/);
   assert.deepEqual(await (await f.call("/api/links", {}, env)).json(), initialLinks);
   assert.equal((await f.call("/api/links", {}, {})).status, 500);
   assert.equal((await f.call("/", {}, {})).status, 200);
@@ -159,13 +163,13 @@ test("SDK login and callback preserve the original admin path and validate PKCE"
   assert.equal((await f.call("/auth/unknown")).status, 404);
 });
 
-test("admin pages and every write require the application admin role and explicit permission", async () => {
+test("admin pages and every write use the standard admin group with application-owned permissions", async () => {
   const f = fixture();
   const admin = await f.call("/admin", { headers: { cookie } });
   assert.equal(admin.status, 200);
   assert.match(admin.headers.get("cache-control"), /no-store/);
   const html = await admin.text();
-  assert.match(html, /<a class="brand" href="\/">.*鸽子窝<\/a>/);
+  assert.match(html, /<a class="brand" href="\/" aria-label="1017号回响 · #1017 ECHO，返回首页"><img[^>]*1017-echo-unified-symbol\.svg[^>]*><\/a>/);
   for (const x of ["key1017-account", "btn-save", "btn-del", "btn-add", "drag-handle", "btn-order-save", "/auth/csrf", "X-CSRF-Token"]) {
     assert.ok(html.includes(x), x);
   }
@@ -178,7 +182,12 @@ test("admin pages and every write require the application admin role and explici
   assert.equal((await f.call("/auth/account")).headers.get("location"), center + "/account/profile");
 
   const headers = { cookie, origin, "X-CSRF-Token": await f.csrf() };
-  for (const [role, permissions] of [["member", ["links.manage"]], ["admin", []], ["owner", ["links.manage"]], ["admin", ["*"]]]) {
+  // Standard administrators can manage links even with no detailed central permissions.
+  f.user.permissions = ["*"];
+  assert.equal((await f.call("/admin", { headers: { cookie } })).status, 200);
+  assert.equal((await f.call("/api/me", { headers: { cookie } })).status, 200);
+  f.user.permissions = [];
+  for (const [role, permissions] of [["guest", []], ["user", []], ["user", ["links.manage"]], ["member", ["links.manage"]], ["owner", ["links.manage"]]]) {
     f.user.role = role;
     f.user.permissions = permissions;
     const denied = await f.call("/admin/nested", { headers: { cookie } });
@@ -188,6 +197,8 @@ test("admin pages and every write require the application admin role and explici
       assertJsonError(await f.write(method, { id: "1", title: "bad" }, headers), 403);
     }
     assert.equal((await f.call("/api/me", { headers: { cookie } })).status, 403);
+    assert.equal((await f.call("/", { headers: { cookie } })).status, 200);
+    assert.equal((await f.call("/api/links", { headers: { cookie } })).status, 200);
   }
   assert.deepEqual(await f.links(), initialLinks);
 });

@@ -18,7 +18,7 @@ export class AuthService extends WorkerEntrypoint {
           avatar: null,
           appId: "acg-nav",
           role: "admin",
-          permissions: ["links.manage"],
+          permissions: [],
           sessionExpiresAt: Math.floor(Date.now() / 1000) + 3600,
         },
       },

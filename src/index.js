@@ -1,6 +1,7 @@
 import { AuthError, create1017Key } from "./1017k.js";
 
-const ADMIN_ACCESS = { role: "admin", permission: "links.manage" };
+// 标准 admin 组在应用端拥有 links.manage；中心无需额外下发详细权限。
+const ADMIN_ACCESS = { role: "admin" };
 
 export default {
   async fetch(request, env) {
@@ -41,7 +42,7 @@ export default {
     }
 
     if (path === "/signed-out") {
-      return noStoreHtml(authPage("已退出登录", "已退出鸽子窝管理后台。", true));
+      return noStoreHtml(authPage("已退出登录", "已退出1017号回响管理后台。", true));
     }
 
     // 旧的人类认证入口已停用，脚本应使用独立的 X-Nav-Token。
@@ -57,8 +58,8 @@ export default {
       return handleApiLinks(request, env);
     }
 
-    // 只有公开的 UI 模块通过静态资源绑定提供服务。
-    if (path === "/assets/1017k-ui.js") {
+    // 通行证 UI 与公开品牌资源通过静态资源绑定提供服务。
+    if (path === "/assets/1017k-ui.js" || path.startsWith("/assets/echo/")) {
       return env.ASSETS ? env.ASSETS.fetch(request) : new Response(null, { status: 404 });
     }
 
@@ -230,7 +231,7 @@ async function handleApiLinks(request, env) {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
-  // 人类写入必须验证应用角色、权限及同源 CSRF，机器写入验证独立密钥。
+  // 人类写入必须验证应用管理组及同源 CSRF，机器写入验证独立密钥。
   const denied = await authorizeWrite(request, env);
   if (denied) return denied;
 
@@ -345,45 +346,32 @@ async function handleApiLinks(request, env) {
 
 /* ==================== 站点与样式 ==================== */
 
-const SITE_NAME = "鸽子窝";
+const SITE_NAME = "1017号回响";
+const BRAND_NAME = "1017号回响 · #1017 ECHO";
+const BRAND_SYMBOL = "/assets/echo/logo/1017-echo-unified-symbol.svg";
+const BRAND_BILINGUAL = "/assets/echo/logo/1017-echo-unified-bilingual.svg";
+const BRAND_LINK = `<a class="brand" href="/" aria-label="${BRAND_NAME}，返回首页"><img src="${BRAND_SYMBOL}" alt="" width="40" height="40"></a>`;
+const BRAND_HEAD = `<link rel="icon" type="image/svg+xml" href="${BRAND_SYMBOL}">
+  <link rel="stylesheet" href="/assets/echo/fonts/fonts.css">`;
 
-// 站点图标：直接用鸽子 emoji，不额外占一个静态文件。
-//
-// 两个容易踩的点，别删：
-// 1) 必须保留 emoji 后面的变体选择符 U+FE0F。少了它浏览器会渲染成黑白线稿
-//    （实测对比过：带 VS16 是彩色鸽子，不带是纯黑轮廓）。
-// 2) 用 SVG 内嵌 emoji 文本，而不是把 emoji 直接塞进 data URI 裸文本里 ——
-//    后者在部分浏览器会因为编码问题画不出来。
-const FAVICON =
-  "data:image/svg+xml," +
-  encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
-      `<text x="50" y="52" font-size="84" text-anchor="middle" dominant-baseline="central">🕊️</text>` +
-      `</svg>`
-  );
-
-const FAVICON_LINK = `<link rel="icon" href="${FAVICON}">`;
-
-// 全站共用的样式。手写 CSS + 设计变量，不引外部 UI 库也不拉远程字体。
-// 全站共用的样式。手写 CSS + 设计变量，不引外部 UI 库也不拉远程字体。
-// 配色走暖色 ACG 风：粉紫渐变 + 柔和圆角，但不堆砌动效。
+// 全站共用的品牌颜色、字体、背景与交互样式。
 const APP_CSS = `
 :root {
   color-scheme: light;
-  --bg1: #fff5f9;
-  --bg2: #f6f0ff;
-  --bg3: #eef3ff;
-  --surface: rgba(255, 255, 255, .86);
+  --bg1: #fdf3f9;
+  --bg2: #f6f0fc;
+  --bg3: #edf0fc;
+  --surface: rgba(255, 255, 255, .93);
   --surface-solid: #ffffff;
   --surface-2: #fbf2f9;
-  --border: #f0dcec;
-  --border-strong: #e3c4dd;
-  --text: #46344c;
-  --muted: #8b7893;
-  --faint: #b3a2b9;
-  --ink: #ec4899;
-  --ink2: #8b5cf6;
-  --accent: #a855f7;
+  --border: #e9dff1;
+  --border-strong: #d8c8e7;
+  --text: #342d48;
+  --muted: #665f79;
+  --faint: #756b88;
+  --ink: #8251b8;
+  --ink2: #69419a;
+  --accent: #9f64e8;
   --accent-soft: #f6ecff;
   --danger: #c0392b;
   --danger-soft: #fdf1f0;
@@ -392,7 +380,7 @@ const APP_CSS = `
   --radius-lg: 18px;
   --shadow-sm: 0 1px 2px rgba(167, 139, 250, .10);
   --shadow: 0 2px 6px rgba(167, 139, 250, .10), 0 16px 32px -18px rgba(167, 139, 250, .45);
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", Roboto, Helvetica, Arial, sans-serif;
+  --font: "LXGW WenKai", "PingFang SC", "Microsoft YaHei", serif;
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
@@ -400,51 +388,49 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   min-height: 100vh;
-  background: linear-gradient(158deg, var(--bg1) 0%, var(--bg2) 52%, var(--bg3) 100%);
-  background-attachment: fixed;
+  background: url("/assets/echo/sky.svg") center / cover no-repeat,
+    linear-gradient(145deg, var(--bg1) 0%, var(--bg2) 48%, var(--bg3) 100%);
+  background-attachment: fixed, scroll;
+  background-color: var(--bg3);
   color: var(--text);
   font-family: var(--font);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.6;
+  font-synthesis: none;
   -webkit-font-smoothing: antialiased;
 }
 a { color: inherit; }
-h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
+h1, h2, h3 { margin: 0; font-weight: 500; letter-spacing: -.01em; line-height: 1.25; }
 p { margin: 0; }
 input, button, textarea { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+:focus-visible { outline: 2px solid #79aacf; outline-offset: 2px; border-radius: 8px; }
 
-.shell { position: relative; max-width: 900px; margin: 0 auto; padding: 0 24px 56px; }
+.shell { position: relative; max-width: 992px; margin: 0 auto; padding: 0 24px 56px; }
 main { padding-top: 30px; }
 
 /* 顶栏 */
 .topbar {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  height: 60px; border-bottom: 1px solid var(--border);
+  height: 64px; border-bottom: 1px solid var(--border);
 }
-.brand { display: inline-flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 700; text-decoration: none; }
-.brand:hover { color: var(--ink2); }
-.brand-dot {
-  width: 9px; height: 9px; border-radius: 50%;
-  background: linear-gradient(135deg, var(--ink), var(--ink2));
-  box-shadow: 0 0 0 3px rgba(236, 72, 153, .12);
-}
+.brand { display: inline-flex; align-items: center; text-decoration: none; border-radius: 8px; }
+.brand img { display: block; width: 44px; height: 44px; }
 .topbar-link, .topbar-user {
-  font-size: 13px; color: var(--muted); text-decoration: none;
-  padding: 5px 11px; border-radius: 999px; border: 1px solid transparent;
+  font-size: 16px; color: var(--muted); text-decoration: none;
+  padding: 8px 12px; border-radius: 999px; border: 1px solid transparent;
 }
 .topbar-link:hover { color: var(--text); background: rgba(255, 255, 255, .75); }
 .topbar-user {
   display: inline-flex; align-items: center; gap: 7px;
   border-color: var(--border); background: var(--surface);
 }
-.topbar-user b { color: var(--text); font-weight: 700; }
+.topbar-user b { color: var(--text); font-weight: 500; }
 .topbar-actions { display: flex; align-items: center; gap: 8px; }
 
 /* 排版 */
 .eyebrow {
   display: inline-block;
-  font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  font-size: 11.5px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase;
   color: var(--ink);
   background: rgba(255, 255, 255, .7);
   border: 1px solid var(--border);
@@ -458,81 +444,52 @@ main { padding-top: 30px; }
   /* 兜底：不支持 background-clip:text 的浏览器仍然看得见文字 */
   display: inline-block;
 }
-.lede { color: var(--muted); margin-top: 8px; max-width: 48ch; font-size: 14.5px; }
+.lede { color: var(--muted); margin-top: 8px; max-width: 48ch; font-size: 16px; }
 
-/* 头像与浮动装饰 */
-.hero { display: flex; align-items: center; gap: 16px; }
-.avatar {
-  flex: none; width: 62px; height: 62px; border-radius: 50%;
-  display: grid; place-items: center; font-size: 30px; line-height: 1;
-  background: linear-gradient(135deg, #fbcfe8, #ddd6fe);
-  border: 3px solid #fff;
-  box-shadow: 0 10px 24px -12px rgba(167, 139, 250, .8);
-  animation: bob 2.8s ease-in-out infinite;
-}
-@keyframes bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
-.bg-deco { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.bg-deco span {
-  position: absolute; font-size: 2.3rem; opacity: .12;
-  animation: float 20s ease-in-out infinite;
-}
-.bg-deco span:nth-child(1) { top: 10%; left: 5%; animation-delay: 0s; }
-.bg-deco span:nth-child(2) { top: 28%; right: 8%; animation-delay: 4s; }
-.bg-deco span:nth-child(3) { bottom: 22%; left: 12%; animation-delay: 8s; }
-.bg-deco span:nth-child(4) { bottom: 10%; right: 10%; animation-delay: 12s; }
-.bg-deco span:nth-child(5) { top: 52%; left: 46%; animation-delay: 16s; }
-@keyframes float {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-22px) rotate(7deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .avatar, .bg-deco span { animation: none; }
-  * { transition: none !important; }
-}
-
-/* 卡片网格 */
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(272px, 1fr)); gap: 14px; margin-top: 26px; }
+/* 首页品牌与卡片 */
+.hero { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.hero-title { width: min(460px, 100%); line-height: 1; }
+.hero-title img { display: block; width: 100%; height: auto; }
+.hero .lede { margin: 3px 0 0 0; font-size: 18px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 32px; }
 .card {
   position: relative; overflow: hidden;
-  display: flex; align-items: center; gap: 12px;
-  padding: 14px 15px;
-  background: var(--surface); border: 1px solid rgba(255, 255, 255, .8);
-  border-radius: var(--radius-lg);
-  text-decoration: none;
-  box-shadow: var(--shadow-sm);
-  backdrop-filter: blur(10px);
-  transition: transform .22s cubic-bezier(.34, 1.4, .64, 1), box-shadow .22s ease, border-color .22s ease;
+  display: flex; align-items: center; gap: 12px; min-height: 82px;
+  padding: 13px 15px 13px 18px;
+  background: var(--surface); border: 1px solid rgba(255, 255, 255, .85);
+  border-radius: var(--radius-lg); text-decoration: none;
+  box-shadow: 0 3px 8px rgba(151, 100, 200, .09), 0 12px 22px -20px rgba(151, 100, 200, .42);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
 }
 .card::before {
-  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
-  background: var(--accent);
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
+  background: linear-gradient(180deg, #c993f7, #9f64e8);
 }
-.card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow);
-  border-color: #fff;
-}
+.card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: #fff; }
 .card:active { transform: translateY(-1px); }
 .card-icon {
-  flex: none; width: 40px; height: 40px; border-radius: 13px;
-  display: grid; place-items: center; font-size: 20px; line-height: 1;
-  background: color-mix(in srgb, var(--accent) 14%, #fff);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent);
+  flex: none; width: 44px; height: 44px; border-radius: 13px;
+  display: grid; place-items: center; font-size: 22px; line-height: 1;
+  background: color-mix(in srgb, var(--accent) 13%, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 .card-body { min-width: 0; flex: 1; display: flex; flex-direction: column; }
-.card-title {
-  font-size: 14.5px; font-weight: 700; white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis;
+.card-title { font-size: 18px; font-weight: 500; overflow-wrap: anywhere; line-height: 1.5; }
+.card-meta { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; line-height: 1.5; }
+.card-arrow { flex: none; width: 17px; height: 17px; color: #b181df; transition: transform .18s ease; }
+.card:hover .card-arrow { color: #8552bb; transform: translateX(2px); }
+@media (max-width: 760px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero .lede { font-size: 16px; }
 }
-.card-meta {
-  font-size: 12.5px; color: var(--muted); white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis;
+@media (max-width: 540px) {
+  .shell { padding-right: 18px; padding-left: 18px; }
+  .grid { grid-template-columns: 1fr; margin-top: 24px; }
 }
-.card-arrow { flex: none; width: 17px; height: 17px; color: var(--accent); opacity: .45; transition: transform .2s ease, opacity .2s ease; }
-.card:hover .card-arrow { opacity: 1; transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .card:hover, .card:active, .card:hover .card-arrow { transform: none; }
+}
 
 /* 空状态 */
 .empty {
@@ -540,7 +497,7 @@ main { padding-top: 30px; }
   border: 1.5px dashed var(--border-strong); border-radius: var(--radius-lg);
   background: rgba(255, 255, 255, .6);
 }
-.empty-title { font-weight: 700; font-size: 14.5px; }
+.empty-title { font-weight: 500; font-size: 14.5px; }
 .empty-desc { color: var(--muted); font-size: 13px; margin-top: 3px; }
 .empty-desc a { color: var(--ink); }
 
@@ -548,9 +505,8 @@ main { padding-top: 30px; }
 .footer {
   display: flex; align-items: center; gap: 9px;
   margin-top: 52px; padding-top: 18px; border-top: 1px solid var(--border);
-  font-size: 12.5px; color: var(--faint);
+  font-size: 14px; color: var(--muted);
 }
-.footer-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--border-strong); }
 
 /* 表单 */
 .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
@@ -643,8 +599,8 @@ async function handleHome(request, env) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>${escapeHtml(SITE_NAME)}</title>
-  ${FAVICON_LINK}
+  <title>${escapeHtml(BRAND_NAME)}</title>
+  ${BRAND_HEAD}
   <style>${APP_CSS}
     html {
       -webkit-touch-callout: none;
@@ -658,23 +614,16 @@ async function handleHome(request, env) {
   </script>
 </head>
 <body>
-  <div class="bg-deco" aria-hidden="true">
-    <span>🕊</span><span>💜</span><span>✨</span><span>🌸</span><span>⭐</span>
-  </div>
-
   <div class="shell">
     <div class="topbar">
-      <a class="brand" href="/"><span class="brand-dot" aria-hidden="true"></span>${escapeHtml(SITE_NAME)}</a>
+      ${BRAND_LINK}
       <a class="topbar-link" href="/admin">管理</a>
     </div>
 
     <main>
       <div class="hero">
-        <div class="avatar" aria-hidden="true">🕊</div>
-        <div>
-          <h1 class="display">常用站点</h1>
-          <p class="lede">点击卡片即可跳转- ( ゜- ゜)つロ</p>
-        </div>
+        <h1 class="hero-title"><img src="${BRAND_BILINGUAL}" alt="${BRAND_NAME}" width="1056" height="128"></h1>
+        <p class="lede">来自另一条时间线的信号，已成功接收。</p>
       </div>
 
       <div class="grid">
@@ -689,9 +638,7 @@ async function handleHome(request, env) {
     </main>
 
     <footer class="footer">
-      <span>${escapeHtml(SITE_NAME)}</span>
-      <span class="footer-sep" aria-hidden="true"></span>
-      <span>${links.length} 个链接</span>
+      <span>${links.length} 个信号节点</span>
     </footer>
   </div>
 </body>
@@ -1105,13 +1052,7 @@ const AUTH_CSS = `
   backdrop-filter: blur(12px);
 }
 .auth-head { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
-.auth-mark {
-  flex: none; width: 40px; height: 40px; border-radius: 13px;
-  background: linear-gradient(135deg, #fbcfe8, #ddd6fe);
-  display: grid; place-items: center; font-size: 20px; line-height: 1;
-  border: 2px solid #fff;
-  box-shadow: 0 8px 18px -10px rgba(167, 139, 250, .9);
-}
+.auth-mark { flex: none; width: 48px; height: 48px; display: block; }
 .auth-head h1 {
   font-size: 16px;
   background: linear-gradient(92deg, var(--ink), var(--ink2));
@@ -1138,7 +1079,7 @@ function authPage(title, message, login = false, returnTo = "/admin", account = 
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>${escapeHtml(title)} · ${SITE_NAME}</title>
-  ${FAVICON_LINK}
+  ${BRAND_HEAD}
   <meta name="robots" content="noindex">
   <style>${APP_CSS}${AUTH_CSS}</style>
   <script type="module" src="/assets/1017k-ui.js"></script>
@@ -1147,7 +1088,7 @@ function authPage(title, message, login = false, returnTo = "/admin", account = 
   <div class="auth-wrap">
     <div class="auth-card">
       <div class="auth-head">
-        <span class="auth-mark" aria-hidden="true">🕊</span>
+        <img class="auth-mark" src="${BRAND_SYMBOL}" alt="" width="48" height="48">
         <div><h1>${escapeHtml(title)}</h1><p>${SITE_NAME}</p></div>
       </div>
       <div class="auth-form">
@@ -1236,7 +1177,7 @@ async function handleAdmin(request, env) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>管理后台 · ${escapeHtml(SITE_NAME)}</title>
-  ${FAVICON_LINK}
+  ${BRAND_HEAD}
   <meta name="robots" content="noindex">
   <style>${APP_CSS}${ADMIN_CSS}</style>
   <script type="module" src="/assets/1017k-ui.js"></script>
@@ -1244,7 +1185,7 @@ async function handleAdmin(request, env) {
 <body>
   <div class="shell">
     <div class="topbar">
-      <a class="brand" href="/"><span class="brand-dot" aria-hidden="true"></span>${escapeHtml(SITE_NAME)}</a>
+      ${BRAND_LINK}
       <span class="topbar-actions">
         <key1017-account theme="light" compact></key1017-account>
       </span>

@@ -1,4 +1,4 @@
-# 🕊️ 鸽子窝 导航
+# 1017号回响 · #1017 ECHO
 
 基于 Cloudflare Workers + KV 的轻量级个人导航页面。
 
@@ -23,19 +23,19 @@
 | 登记字段 | 值 |
 | --- | --- |
 | 应用标识（APP_ID） | `acg-nav` |
-| 显示名称 | 鸽子窝导航 |
+| 显示名称 | 1017号回响 |
 | 服务首页 | `https://www.10171017.xyz/` |
 | 回调地址 | `https://www.10171017.xyz/auth/callback` |
 | 业务角色 | `admin` |
-| 业务权限 | `links.manage` |
+| 业务功能权限（应用端映射） | `admin` → `links.manage`，中心详细权限可留空 |
 
-请使用正式 HTTPS 域名，回调地址必须与 SDK 生成的地址完全一致。应用角色与中心全局管理员身份分别授权。
+请使用正式 HTTPS 域名，回调地址必须与 SDK 生成的地址完全一致。应用角色与中心全局管理员身份分别授权。中心按新版标准组规范授予 `admin` 组即可；中心详细权限项可留空。
 
 本应用只有一个共享的链接集合，没有独立用户空间、租户或账号记录。原先环境变量中的用户名不参与中心账号映射，中心管理员应明确授权现有站点的管理者。所有获授权管理员共同管理原有链接。
 
 ### ③ 配置业务 Worker
 
-`wrangler.toml` 已填写鸽子窝的生产域名和认证中心地址。Fork 到其他站点时，请同步修改域名、Worker 名称、KV ID 及中心应用登记。
+`wrangler.toml` 已填写 1017号回响的生产域名和认证中心地址。Fork 到其他站点时，请同步修改域名、Worker 名称、KV ID 及中心应用登记。
 
 | 名称 | 类型 | 值 |
 | --- | --- | --- |
@@ -74,9 +74,9 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 | --- | --- | --- | --- |
 | 首页 / | 公开 | 公开 | 共享链接 |
 | GET /api/links | 公开 | 公开 | 共享链接 |
-| GET /admin 及子路径 | 用户名密码会话 | `admin` + `links.manage` | 共享链接及管理界面 |
-| GET /api/me | 用户名密码会话 | `admin` + `links.manage` | 当前管理员的用户名 |
-| POST /api/links（新增） | 会话 Cookie 或 X-Nav-Token | `admin` + `links.manage` + CSRF，或独立机器密钥 | 共享链接 |
+| GET /admin 及子路径 | 用户名密码会话 | `admin`（应用端映射 `links.manage`） | 共享链接及管理界面 |
+| GET /api/me | 用户名密码会话 | `admin`（应用端映射 `links.manage`） | 当前管理员的用户名 |
+| POST /api/links（新增） | 会话 Cookie 或 X-Nav-Token | `admin`（应用端映射 `links.manage`）+ CSRF，或独立机器密钥 | 共享链接 |
 | PUT /api/links（编辑） | 同上 | 同上 | 共享链接 |
 | DELETE /api/links（删除） | 同上 | 同上 | 共享链接 |
 | PATCH /api/links（排序） | 同上 | 同上 | 共享链接 |
@@ -84,8 +84,9 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 | /signed-out | 无 | 公开 | 退出提示 |
 | /api/login、/api/logout | 旧登录/退出 | 410，使用 /auth/* | — |
 | /assets/1017k-ui.js | 无 | 公开静态资源 | 通行证 UI 模块 |
+| /assets/echo/* | 无 | 公开静态资源 | 品牌、背景与本地字体 |
 
-浏览器的管理 API 在服务端验证角色、权限、会话和 Origin/CSRF。匿名、会话过期或撤销返回 401，权限不足或 CSRF 不符返回 403，中心服务故障返回 503。首页和公开读取独立于认证服务。
+访客（未登录、未授权、显式 `guest`）、`user` 和未知组可浏览公开导航，只有可信标准 `admin` 组拥有应用端的 `links.manage` 功能权限。所有管理员共同操作同一组 KV 链接。浏览器的管理 API 在服务端验证管理组、会话和 Origin/CSRF。匿名、会话过期或撤销返回 401，权限不足或 CSRF 不符返回 403，中心服务故障返回 503。首页和公开读取独立于认证服务。
 
 ## 脚本调用 API
 
@@ -121,7 +122,11 @@ npx wrangler deploy --dry-run
 
 ### SDK 版本
 
-服务端 `src/1017k.js` 与浏览器模块 `public/assets/1017k-ui.js` 同时取自 1017K v1 SDK，源 Git 提交为 `c4abf1990a2ea552e8184321233deb059ee02667`。
+服务端 `src/1017k.js` 与浏览器模块 `public/assets/1017k-ui.js` 同时取自 1017K v1 SDK，已核对 1017K 源 Git 提交 `d4be2667fb8ea58252f2f2ddd53539c5bc43159b` 的服务端和 UI 模块，内容一致。应用采用该版本接入手册的标准权限组规范。
+
+### 品牌资源
+
+最终 Logo 使用设计包原始 SVG。霞鹜文楷 v1.530 Regular/Medium 使用本地 WOFF2，按常用字、扩展字及补充平面分包，保留源字体 Unicode 覆盖和 OFL 许可（`public/assets/echo/fonts/OFL.txt`）。
 
 ---
 ## AI

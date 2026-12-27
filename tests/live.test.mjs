@@ -59,6 +59,15 @@ test("workerd resolves AuthService, KV and the shipped UI asset", async () => {
     const cookie = "__Host-1017s=" + session;
     const authHeaders = { cookie };
     assert.equal((await fetch("/")).status, 200);
+    const logo = await fetch("/assets/echo/logo/1017-echo-unified-bilingual.svg");
+    assert.equal(logo.status, 200);
+    assert.match(logo.headers.get("content-type"), /svg/);
+    const stylesheet = await fetch("/assets/echo/fonts/fonts.css");
+    assert.equal(stylesheet.status, 200);
+    assert.match(await stylesheet.text(), /LXGW WenKai/);
+    const font = await fetch("/assets/echo/fonts/wenkai-400-common.woff2");
+    assert.equal(font.status, 200);
+    assert.equal(new TextDecoder().decode((await font.arrayBuffer()).slice(0, 4)), "wOF2");
 
     const asset = await fetch("/assets/1017k-ui.js");
     assert.equal(asset.status, 200);
