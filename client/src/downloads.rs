@@ -29,7 +29,7 @@ thread_local! {
 pub(super) fn submenu(parent:isize){
     unsafe{
         let m=CreatePopupMenu();
-        AppendMenuW(parent,0x10,m as usize,wide("下载(&D)").as_ptr());
+        AppendMenuW(parent,0x10,m as usize,wide("  ↓  ").as_ptr());
         AppendMenuW(m,0,4105,wide("打开下载文件夹").as_ptr());
         AppendMenuW(m,0,4106,wide("浏览器下载面板").as_ptr());
         AppendMenuW(m,0x800,0,std::ptr::null());

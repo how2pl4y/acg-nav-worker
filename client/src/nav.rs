@@ -2,6 +2,7 @@
 use super::UserEvent;
 use tao::{event_loop::EventLoopProxy,platform::windows::WindowExtWindows,window::{Window,WindowId}};
 use super::downloads;
+#[path="update.rs"] mod update;
 
 
 
@@ -19,11 +20,12 @@ extern "system" {
 pub(super) fn menu()->isize {
     unsafe {
         let menu=CreateMenu();
-        for (i,label) in ["← 返回(&B)","→ 前进(&F)","首页(&H)","刷新(&R)"].iter().enumerate(){
+        for (i,label) in ["  ←  ","  →  ","  ⌂  ","  ↻  "].iter().enumerate(){
             let text:Vec<_>=label.encode_utf16().chain(Some(0)).collect();
             AppendMenuW(menu,0,4101+i,text.as_ptr());
         }
         downloads::submenu(menu);
+        AppendMenuW(menu,0,4107,"  ⇧  ".encode_utf16().chain(Some(0)).collect::<Vec<_>>().as_ptr());
         menu
     }
 }
@@ -51,6 +53,7 @@ pub(super) fn navigate(w:&wry::WebView,cmd:usize,home:&str,child:bool)->bool {
         4101|4103=>{let _=w.load_url(home);}
         4102=>{if w.can_go_forward().unwrap_or(false){let _=w.go_forward();}}
         4104=>{let _=w.reload();}
+        4107=>update::check(),
         4105..=4129=>downloads::command(w,cmd),
         _=>{}
     }
