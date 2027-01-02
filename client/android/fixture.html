@@ -9,6 +9,6 @@ a.download='echo-large.txt';document.body.appendChild(a);a.click();a.remove();UR
 <label>Single TXT<input type=file accept="text/plain" onchange="show(this)"></label>
 <label>Multiple<input type=file multiple onchange="show(this)"></label>
 <div id="result">No selection</div>
-<a href="https://github.com/how2pl4y/acg-nav-worker/releases/download/client-v0.1.0/SHA256SUMS.txt">Download checksum</a>
+<a href="https://github.com/how2pl4y/Echo1017/releases/download/client-v0.1.0/SHA256SUMS.txt">Download checksum</a>
 <script>async function show(e){let files=Array.from(e.files);document.getElementById("result").innerText=files.length+" files: "+(await Promise.all(files.map(f=>f.text()))).join(",")}</script>
 

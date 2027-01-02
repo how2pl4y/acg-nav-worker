@@ -1,11 +1,11 @@
 [package]
 name = "Echo1017"
-version = "0.4.0"
+version = "0.4.1"
 edition = "2021"
 description = "ECHO #1017"
 license = "Apache-2.0"
 authors = ["不坑老师", "zjqzte2010"]
-repository = "https://github.com/zjqzte2010/web2exe"
+repository = "https://github.com/how2pl4y/Echo1017"
 
 [[bin]]
 name = "Echo1017"

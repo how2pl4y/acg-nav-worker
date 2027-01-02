@@ -8,8 +8,8 @@ import okhttp3.*;
 import org.json.*;
 
 final class Updates {
-    private static final String PAGES="https://how2pl4y.github.io/acg-nav-worker/";
-    private static final String REPO="how2pl4y/acg-nav-worker";
+    private static final String PAGES="https://how2pl4y.github.io/Echo1017/";
+    private static final String REPO="how2pl4y/Echo1017";
     private static final OkHttpClient http=new OkHttpClient.Builder().callTimeout(20,TimeUnit.SECONDS).build();
     private static boolean busy;
 

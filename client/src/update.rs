@@ -27,7 +27,7 @@ fn latest() -> Option<([u32;3], String)> {
     unsafe {
         let session = Internet(InternetOpenW(wide("Echo1017").as_ptr(),0,null(),null(),0));
         if session.0 == 0 { return None; }
-        let url = wide("https://how2pl4y.github.io/acg-nav-worker/latest.json");
+        let url = wide("https://how2pl4y.github.io/Echo1017/latest.json");
         // Reload, no cache writes, cookies, auth or UI.
         let file = Internet(InternetOpenUrlW(session.0,url.as_ptr(),null(),0,0x84440200,0));
         if file.0 == 0 { return None; }
@@ -43,8 +43,8 @@ fn latest() -> Option<([u32;3], String)> {
     let json:serde_json::Value = serde_json::from_slice(&bytes).ok()?;
     let tag = json["tag_name"].as_str()?;
     let v = version(tag.strip_prefix("client-v")?)?;
-    let url = format!("https://github.com/how2pl4y/acg-nav-worker/releases/download/{tag}/Echo1017.exe");
-    json["assets"].as_array()?.iter().any(|a| a["browser_download_url"].as_str()==Some(url.as_str())).then_some((v,"https://how2pl4y.github.io/acg-nav-worker/Echo1017.exe".into()))
+    let url = format!("https://github.com/how2pl4y/Echo1017/releases/download/{tag}/Echo1017.exe");
+    json["assets"].as_array()?.iter().any(|a| a["browser_download_url"].as_str()==Some(url.as_str())).then_some((v,"https://how2pl4y.github.io/Echo1017/Echo1017.exe".into()))
 }
 pub fn check() {
     static BUSY:AtomicBool=AtomicBool::new(false);

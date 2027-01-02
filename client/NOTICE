@@ -23,5 +23,5 @@ and license notices in the source, as required by the Apache License 2.0.
 1017号回响 v0.1.0
 Windows 基于 web2exe 9f5c16e1673fb9fb2ba149fe7e5a69cfe6d43612 改编。
 本次改动包括专用入口、固定 WebView2 用户数据目录、应用图标、共享网址配置和独立的 Android Java 实现。
-图标来自 how2pl4y/acg-nav-worker，见 SITE-LICENSE.txt。
+图标来自 how2pl4y/Echo1017，见 SITE-LICENSE.txt。
 WebView2Loader.dll is a Microsoft component distributed separately under Microsoft's WebView2 SDK terms.

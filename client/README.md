@@ -1,4 +1,4 @@
-# ECHO #1017 · 0.4.0
+# Echo1017 · 0.4.1
 
 使用 PowerShell 7.4 运行 ./build.ps1 Windows 或 ./build.ps1 Android，默认同时编译。交付目录为上一级 outputs，客户端只需本平台的一个文件。请在升级前退出旧版 Windows 应用。
 
@@ -32,7 +32,7 @@ Android 需要 JDK 21、Gradle 8.11.1 和 Android SDK 35（设置 ANDROID_HOME�
 
 ## 项目说明
 
-Windows 窗口运行代码基于 web2exe 9f5c16e1673fb9fb2ba149fe7e5a69cfe6d43612，保留原项目的许可及署名。图标使用 how2pl4y/acg-nav-worker 源码中的标志。Android 使用独立的 Java WebView 客户端。网站登录和通行密钥取决于服务端和设备。Android 下载使用系统文档选择器，网页生成文件需保持页面打开，下载过程中请勿退出。下载菜单显示系统下载目录，也可以在文件管理器查看选定的其他目录。
+Windows 窗口运行代码基于 web2exe 9f5c16e1673fb9fb2ba149fe7e5a69cfe6d43612，保留原项目的许可及署名。图标使用 how2pl4y/Echo1017 源码中的标志。Android 使用独立的 Java WebView 客户端。网站登录和通行密钥取决于服务端和设备。Android 下载使用系统文档选择器，网页生成文件需保持页面打开，下载过程中请勿退出。下载菜单显示系统下载目录，也可以在文件管理器查看选定的其他目录。
 
 ## 0.4.0 工具栏与通知
 
@@ -40,6 +40,6 @@ Windows 窗口运行代码基于 web2exe 9f5c16e1673fb9fb2ba149fe7e5a69cfe6d4361
 
 在 Android 客户端登录 chat.10171017.xyz，点击铃铛开启提醒，允许通知。部分系统还需手动放行自启动和后台运行。低优先级常驻通知显示连接状态，消息使用系统默认通知声音。点击消息打开会话。关闭提醒会停止服务和开机恢复。应用复用本站的 1017K 会话，独立于网页通知偏好。断网、强行停止、系统省电或会话过期期间可能漏收，重连不补发历史通知。
 
-[客户端下载](https://how2pl4y.github.io/acg-nav-worker/) · [Android](https://how2pl4y.github.io/acg-nav-worker/Echo1017.apk) · [Windows](https://how2pl4y.github.io/acg-nav-worker/Echo1017.exe)
+[客户端下载](https://how2pl4y.github.io/Echo1017/) · [Android](https://how2pl4y.github.io/Echo1017/Echo1017.apk) · [Windows](https://how2pl4y.github.io/Echo1017/Echo1017.exe)
 
 下载工作流从 GitHub Releases 的 latest 正式版读取附件并对照 GitHub 的 SHA-256 摘要。校验后将两个原文件、SHA256SUMS.txt 和 latest.json 一起部署至 Pages。客户端读取这份清单并使用固定的 github.io 下载地址。发布时应先将三个文件传到草稿，再公开发布。必要时可手动运行 Publish client downloads 重新同步。
