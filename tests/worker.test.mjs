@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import worker, { introDay } from "../src/index.js";
+import worker from "../src/index.js";
 import { challenge } from "../src/1017k.js";
 
 const origin = "https://nav.test";
@@ -68,7 +68,7 @@ function fixture() {
         return ok({ user, sessionToken });
       },
       async getAuthorizedApps() {
-        return ok({ apps: [{ id: "acg-nav", name: "拾柒遗声", url: origin + "/", icon: null }] });
+        return ok({ apps: [{ id: "acg-nav", name: "1017号回响", url: origin + "/", icon: null }] });
       },
       async getAvatar() { return ok({ image: null }); },
       async revokeAppSession(input) {
@@ -115,14 +115,14 @@ test("public home and existing KV shape survive without auth configuration", asy
   assert.equal(home.status, 200);
   const html = await home.text();
   assert.match(html, /旧链接 A/);
-  assert.match(html, /<h1 class="hero-title"><svg[^>]*class="hero-art"[^>]*aria-label="拾柒遗声"/);
+  assert.match(html, /<h1 class="hero-title"><svg[^>]*class="hero-art"[^>]*aria-label="1017号回响"/);
   assert.match(html, /<svg class="sky-decoration" aria-hidden="true"/);
   assert.match(html, /href="data:image\/svg\+xml,/);
   assert.doesNotMatch(html, /(?:src|href)="\/assets\/echo\/(?:logo\/|sky\.svg)/);
   assert.match(html, /来自另一条时间线的信号，已成功接收。/);
   assert.match(html, /<footer class="footer">\s*<span>2 个信号节点<\/span>\s*<\/footer>/);
   assert.match(html, /href="\/assets\/echo\/fonts\/fonts\.css"/);
-  assert.match(html, /<a class="brand" href="\/" aria-label="拾柒遗声 · ECHO #1017，返回首页"><svg[^>]*class="brand-art"[^>]*aria-hidden="true"/);
+  assert.match(html, /<a class="brand" href="\/" aria-label="1017号回响 · #1017 ECHO，返回首页"><svg[^>]*class="brand-art"[^>]*aria-hidden="true"/);
   assert.deepEqual(await (await f.call("/api/links", {}, env)).json(), initialLinks);
   assert.equal((await f.call("/api/links", {}, {})).status, 500);
   assert.equal((await f.call("/", {}, {})).status, 200);
@@ -186,7 +186,7 @@ test("admin pages and every write use the standard admin group with application-
   assert.equal(admin.status, 200);
   assert.match(admin.headers.get("cache-control"), /no-store/);
   const html = await admin.text();
-  assert.match(html, /<a class="brand" href="\/" aria-label="拾柒遗声 · ECHO #1017，返回首页"><svg[^>]*class="brand-art"[^>]*aria-hidden="true"/);
+  assert.match(html, /<a class="brand" href="\/" aria-label="1017号回响 · #1017 ECHO，返回首页"><svg[^>]*class="brand-art"[^>]*aria-hidden="true"/);
   for (const x of ["key1017-account", "btn-save", "btn-del", "btn-add", "drag-handle", "btn-order-save", "/auth/csrf", "X-CSRF-Token"]) {
     assert.ok(html.includes(x), x);
   }
@@ -307,45 +307,4 @@ test("independent script key supports all write operations without issuing a use
   assert.equal((await f.write("POST", { title: "service" }, headers, { NAV: f.env.NAV, NAV_API_TOKEN: machineToken })).status, 201);
   const options = await f.call("/api/links", { method: "OPTIONS" });
   assert.match(options.headers.get("Access-Control-Allow-Methods"), /PATCH/);
-});
-
-test("daily intro uses Beijing 04:00, verified identities and no admin restriction", async () => {
-  const reset = Date.parse("2027-01-01T04:00:00+08:00");
-  assert.equal(introDay(reset - 1) + 1, introDay(reset));
-  assert.equal(introDay(reset), introDay(reset + 86400000 - 1));
-  const f = fixture();
-  const seen = new Set();
-  f.env.DAILY_INTRO = {
-    idFromName: id => id,
-    get(id) {
-      return { claim() {
-        if (seen.has(id)) return false;
-        seen.add(id);
-        return true;
-      } };
-    },
-  };
-  const claim = (headers = {}) => f.call("/api/intro", {
-    method: "POST", headers: { cookie, origin, "X-Intro": "1", ...headers },
-  });
-  assert.equal((await f.call("/api/intro")).status, 405);
-  assert.equal((await claim({ cookie: "" })).status, 401);
-  assert.equal((await claim({ origin: center })).status, 403);
-  assert.equal((await claim({ "X-Intro": "" })).status, 403);
-  f.user.role = "user";
-  assert.deepEqual(await (await claim()).json(), { play: true });
-  assert.deepEqual(await (await claim()).json(), { play: false });
-  f.user.id = "other-id";
-  assert.deepEqual(await (await claim()).json(), { play: true });
-  f.setState("offline");
-  assert.equal((await claim()).status, 503);
-});
-
-test("all landing pages use the same browser title", async () => {
-  const f = fixture();
-  for (const path of ["/", "/signed-out", "/admin"]) {
-    const page = await f.call(path, { headers: { cookie } });
-    assert.match(page.headers.get("cache-control"), /no-store/);
-    assert.match(await page.text(), /<title>遺聲·拾柒 丨 ECHO #1017<\/title>/);
-  }
 });

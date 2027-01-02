@@ -39,7 +39,6 @@ test("workerd resolves AuthService, KV and the shipped UI asset", async () => {
           binding: "ASSETS",
           routerConfig: { has_user_worker: true, invoke_user_worker_ahead_of_assets: true },
         },
-        durableObjects: { DAILY_INTRO: { className: "DailyIntro", useSQLite: true } },
         kvNamespaces: ["NAV"],
         serviceBindings: { AUTH: { name: "1017-key", entrypoint: "AuthService" } },
       },
@@ -59,15 +58,6 @@ test("workerd resolves AuthService, KV and the shipped UI asset", async () => {
     });
     const cookie = "__Host-1017s=" + session;
     const authHeaders = { cookie };
-    const claim = () => fetch("/api/intro", {
-      method: "POST", headers: { cookie, origin: appOrigin, "X-Intro": "1" },
-    }).then(async response => {
-      assert.equal(response.status, 200);
-      return (await response.json()).play;
-    });
-    const plays = await Promise.all(Array.from({ length: 8 }, claim));
-    assert.equal(plays.filter(Boolean).length, 1);
-    assert.equal(await claim(), false);
     const homepage = await fetch("/");
     assert.equal(homepage.status, 200);
     const homepageHtml = await homepage.text();
