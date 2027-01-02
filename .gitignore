@@ -18,3 +18,8 @@ Thumbs.db
 # Local source font, only outlined logos ship
 /tools/fonts/Minecraft.ttf
 /outputs/
+# Local Android signing material and portable backups
+*.cer
+*.p12
+*.dpapi
+*.enc
