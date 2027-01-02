@@ -187,7 +187,7 @@ async function getLinks(env) {
     {
       id: crypto.randomUUID(),
       title: "🕊️ 鸽子窝",
-      url: "https://github.com/hyp0selenia/acg-nav-worker",
+      url: "https://github.com/how2pl4y/Echo1017",
       desc: "咕咕咕",
       icon: "🕊️",
       color: "#000000",
@@ -195,7 +195,7 @@ async function getLinks(env) {
     {
       id: crypto.randomUUID(),
       title: "这是测试",
-      url: "https://github.com/hyp0selenia/acg-nav-worker",
+      url: "https://github.com/how2pl4y/Echo1017",
       desc: "这是描述",
       icon: "🔗",
       color: "#a78bfa",

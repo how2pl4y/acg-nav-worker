@@ -1,4 +1,4 @@
-name = "acg-nav-worker"
+name = "echo1017"
 main = "src/worker.js"
 compatibility_date = "2024-09-23"
 compatibility_flags = ["nodejs_compat"]
@@ -16,7 +16,7 @@ binding = "ASSETS"
 run_worker_first = true
 
 [vars]
-APP_ID = "acg-nav"
+APP_ID = "echo1017"
 # 生产域名，与 1017K 中心应用登记完全一致。
 APP_ORIGIN = "https://www.10171017.xyz"
 AUTH_ORIGIN = "https://key.10171017.xyz"

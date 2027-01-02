@@ -1,4 +1,4 @@
-# 拾柒遗声 · ECHO #1017
+# Echo1017 · 拾柒遗声
 
 基于 Cloudflare Workers + KV 的轻量级个人导航页面。
 
@@ -6,7 +6,7 @@
 
 ## Echo #1017 客户端
 
-[下载 Android APK](https://github.com/how2pl4y/acg-nav-worker/releases/latest/download/Echo1017.apk) · [下载 Windows x64 EXE](https://github.com/how2pl4y/acg-nav-worker/releases/latest/download/Echo1017.exe) · [源码与构建说明](client/README.md)
+[下载 Android APK](https://how2pl4y.github.io/Echo1017/Echo1017.apk) · [下载 Windows x64 EXE](https://how2pl4y.github.io/Echo1017/Echo1017.exe) · [源码与构建说明](client/README.md)
 
 两个平台各下载一个文件即可，无需解压。Windows 需要 WebView2 Runtime。Android 从 0.3.0 起更换签名，旧版用户请先保存所需数据，再卸载旧版安装新版。卸载会清除应用本地数据。
 
@@ -20,7 +20,7 @@
 
 在 Worker 的 **Settings → Bindings** 添加 KV Namespace，变量名为 `NAV`。已部署的站点继续使用原 KV Namespace 和 `links` 数据，无须迁移或重新初始化。
 
-保留 `wrangler.toml` 中的 Worker 名称 `acg-nav-worker`。如首次部署使用自己的 KV Namespace，请更新配置中的 ID。
+保留 `wrangler.toml` 中的 Worker 名称 `echo1017`。如首次部署使用自己的 KV Namespace，请更新配置中的 ID。
 
 ### ② 在 1017K 认证中心登记应用
 
@@ -28,8 +28,8 @@
 
 | 登记字段 | 值 |
 | --- | --- |
-| 应用标识（APP_ID） | `acg-nav` |
-| 显示名称 | 拾柒遗声 |
+| 应用标识（APP_ID） | `echo1017` |
+| 显示名称 | 主页 |
 | 服务首页 | `https://www.10171017.xyz/` |
 | 回调地址 | `https://www.10171017.xyz/auth/callback` |
 | 业务角色 | `user`、`admin` |
@@ -45,7 +45,7 @@
 
 | 名称 | 类型 | 值 |
 | --- | --- | --- |
-| `APP_ID` | Variable | `acg-nav`，与中心登记一致 |
+| `APP_ID` | Variable | `echo1017`，与中心登记一致 |
 | `APP_ORIGIN` | Variable | `https://www.10171017.xyz` |
 | `AUTH_ORIGIN` | Variable | `https://key.10171017.xyz` |
 | `AUTH` | Service Binding | 中心 Worker `1017-key` 的命名入口 `AuthService` |
@@ -95,7 +95,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 | /assets/1017k-ui.js | 无 | 公开静态资源 | 通行证 UI 模块 |
 | /assets/echo/* | 无 | 公开静态资源 | 品牌、背景与本地字体 |
 
-访客默认浏览官方卡片。登录后，应用角色为 `user` 或 `admin` 的账户可从右上角「设置」进入「管理链接」，勾选一组或两组卡片并保存。两组同时显示时，官方链接排在前面。官方卡片全站共享，沿用 NAV 的 links 键，仅管理员和原有机器密钥可修改。每个账户只有一组自定义卡片，名称固定。个人链接和显示设置保存在 acg-nav 的 DAILY_INTRO SQLite Durable Object 的 cards 表中，按服务端验证的用户 ID 隔离。公开接口始终只返回官方链接。浏览器写入校验会话、角色和同源 CSRF。
+访客默认浏览官方卡片。登录后，应用角色为 `user` 或 `admin` 的账户可从右上角「设置」进入「管理链接」，勾选一组或两组卡片并保存。两组同时显示时，官方链接排在前面。官方卡片全站共享，沿用 NAV 的 links 键，仅管理员和原有机器密钥可修改。每个账户只有一组自定义卡片，名称固定。个人链接和显示设置保存在 echo1017 的 DAILY_INTRO SQLite Durable Object 的 cards 表中，按服务端验证的用户 ID 隔离。公开接口始终只返回官方链接。浏览器写入校验会话、角色和同源 CSRF。
 
 ## 脚本调用 API
 

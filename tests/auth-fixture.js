@@ -2,7 +2,7 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 
 export class AuthService extends WorkerEntrypoint {
   async verifySession(input) {
-    if (input.clientId !== "acg-nav" || input.clientSecret !== this.env.APP_SECRET) {
+    if (input.clientId !== "echo1017" || input.clientSecret !== this.env.APP_SECRET) {
       return { ok: false, error: { code: "invalid_client", message: "invalid_client" } };
     }
     const personal = input.sessionToken === this.env.USER_TOKEN;
@@ -17,7 +17,7 @@ export class AuthService extends WorkerEntrypoint {
           username: "local-admin",
           displayName: "Local admin",
           avatar: null,
-          appId: "acg-nav",
+          appId: "echo1017",
           role: personal ? "user" : "admin",
           permissions: [],
           sessionExpiresAt: Math.floor(Date.now() / 1000) + 3600,

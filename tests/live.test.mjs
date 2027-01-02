@@ -21,14 +21,14 @@ test("workerd resolves AuthService, KV and the shipped UI asset", async () => {
   const mf = new Miniflare({
     workers: [
       {
-        name: "anime-nav",
+        name: "echo1017",
         scriptPath: localPath("worker-adapter.js"),
         modules: true,
         modulesRules: [{ type: "ESModule", include: ["**/*.js"] }],
         compatibilityDate: "2024-09-23",
         compatibilityFlags: ["nodejs_compat"],
         bindings: {
-          APP_ID: "acg-nav",
+          APP_ID: "echo1017",
           APP_ORIGIN: appOrigin,
           AUTH_ORIGIN: authOrigin,
           APP_SECRET: appSecret,

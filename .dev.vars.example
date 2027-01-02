@@ -1,6 +1,6 @@
 # 本地或测试环境须使用与认证中心登记一致的 HTTPS origin。
 # 将真实值放入 .dev.vars（已被 .gitignore 忽略），不得提交。
-APP_ID=acg-nav
+APP_ID=echo1017
 APP_ORIGIN=https://nav.example.com
 AUTH_ORIGIN=https://key.example.com
 # APP_SECRET 和 TX_SECRET 分别使用独立的 32 字节随机 base64url 密钥（43 字符）。

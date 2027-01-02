@@ -23,7 +23,7 @@ function fixture() {
     username: "operator",
     displayName: "管理员",
     avatar: null,
-    appId: "acg-nav",
+    appId: "echo1017",
     role: "admin",
     permissions: [],
     sessionExpiresAt: Math.floor(Date.now() / 1000) + 3600,
@@ -35,7 +35,7 @@ function fixture() {
   const error = (code) => ({ ok: false, error: { code, message: code } });
   const ok = (data) => ({ ok: true, data });
   const env = {
-    APP_ID: "acg-nav", APP_ORIGIN: origin, AUTH_ORIGIN: center,
+    APP_ID: "echo1017", APP_ORIGIN: origin, AUTH_ORIGIN: center,
     APP_SECRET: randomBytes(32).toString("base64url"),
     TX_SECRET: randomBytes(32).toString("base64url"),
     NAV_API_TOKEN: machineToken,
@@ -68,7 +68,7 @@ function fixture() {
         return ok({ user, sessionToken });
       },
       async getAuthorizedApps() {
-        return ok({ apps: [{ id: "acg-nav", name: "拾柒遗声", url: origin + "/", icon: null }] });
+        return ok({ apps: [{ id: "echo1017", name: "拾柒遗声", url: origin + "/", icon: null }] });
       },
       async getAvatar() { return ok({ image: null }); },
       async revokeAppSession(input) {
@@ -163,7 +163,7 @@ test("SDK login and callback preserve the original admin path and validate PKCE"
   const authorize = new URL(nav.headers.get("location"));
   assert.equal(authorize.origin, center);
   assert.equal(authorize.pathname, "/authorize");
-  assert.equal(authorize.searchParams.get("client_id"), "acg-nav");
+  assert.equal(authorize.searchParams.get("client_id"), "echo1017");
   assert.equal(authorize.searchParams.get("redirect_uri"), origin + "/auth/callback");
   const txCookie = nav.headers.get("set-cookie").split(";")[0];
   f.setChallenge(authorize.searchParams.get("code_challenge"));
