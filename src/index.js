@@ -455,7 +455,7 @@ main { padding-top: 30px; }
 
 /* 首页品牌与卡片 */
 .hero { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.hero-title { width: min(328px, 100%); line-height: 1; }
+.hero-title { width: min(256px, 100%); line-height: 1; }
 .hero-title svg { display: block; width: 100%; height: auto; }
 .hero .lede { margin: 3px 0 0 0; font-size: 18px; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 32px; }
@@ -715,7 +715,7 @@ async function handleHome(request, env) {
         const frame = image.getBoundingClientRect();
         const ctm = title?.getScreenCTM();
         if (!ctm || !frame.width || !frame.height || !ctm.a) return end();
-        const center = new DOMPoint(268.58,64).matrixTransform(ctm);
+        const center = new DOMPoint(208.5,64).matrixTransform(ctm);
         const dx = center.x - frame.left - frame.width/2;
         const dy = center.y - frame.top - frame.height/2;
         const ratio = ctm.a / Math.min(frame.width/704, frame.height/708);
@@ -754,7 +754,7 @@ async function handleHome(request, env) {
         }
         if (!box.open || document.hidden || location.hash || motion.matches) return end();
         if (guest && sessionStorage.getItem(key)) return end();
-        image.src = "/assets/echo/intro.svg?v=2";
+        image.src = "/assets/echo/intro.svg?v=3";
       }
       start().catch(end);
     })();

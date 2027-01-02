@@ -50,13 +50,13 @@ function generateEcho({u=32,rise=4,h=18,pole=64,weight=6,seconds=4,home=false}={
     0%{transform:scale(${s*.48});opacity:0}
     3%{transform:scale(${s});opacity:1}
     35%{transform:scale(${s})}
-    55%,${end}{transform:translateX(-204.58px) scale(1);opacity:1}
+    55%,${end}{transform:translateX(-144.5px) scale(1);opacity:1}
     ${home?'':'90%{transform:scale(1.35);opacity:1} 98%{opacity:1} 100%{transform:scale(1.35);opacity:0}'}
   }
   @keyframes name{
-    0%,35%{transform:translateX(204.58px)}
+    0%,35%{transform:translateX(144.5px)}
     55%,${end}{transform:translateX(0)}
-    ${home?'':'90%,100%{transform:translateX(204.58px)}'}
+    ${home?'':'90%,100%{transform:translateX(144.5px)}'}
   }
   ${typeset}`;
   const ink=`<stop stop-color="#329fc4"/><stop offset="1" stop-color="#87ceeb"/>`;
@@ -76,19 +76,19 @@ function generateEcho({u=32,rise=4,h=18,pole=64,weight=6,seconds=4,home=false}={
   .pen{animation-name:trace;stroke-dasharray:${round(length+.01)} ${round(length+1)}}
 
   .type{animation-name:name} .type path{animation-timing-function:cubic-bezier(.24,.03,.25,1)}
-  ${home?build.replace('33%,87%','33%,87%,100%').replace(/    100%\{stroke-dashoffset:[^\n]+/,'').replace(/    90%\{transform:scale[^]*?    100%\{transform:scale\(1\.35\);opacity:0\}/,'    100%{transform:translateX(-204.58px) scale(1);opacity:1}').replaceAll('87%,100%{transform:translateX(-398px)}','100%{transform:translateX(0)}').replace('87%,100%{transform:translateX(199px)}','100%{transform:translateX(-204.58px)}'):build}
+  ${home?build.replace('33%,87%','33%,87%,100%').replace(/    100%\{stroke-dashoffset:[^\n]+/,'').replace(/    90%\{transform:scale[^]*?    100%\{transform:scale\(1\.35\);opacity:0\}/,'    100%{transform:translateX(-144.5px) scale(1);opacity:1}').replaceAll('87%,100%{transform:translateX(-398px)}','100%{transform:translateX(0)}').replace('87%,100%{transform:translateX(199px)}','100%{transform:translateX(-144.5px)}'):build}
   @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <defs>
   <linearGradient id="signal" gradientUnits="userSpaceOnUse" x1="${-a}" y1="${dy}" x2="${a}" y2="${-dy}">${ink}</linearGradient>
-  <linearGradient id="letters" gradientUnits="userSpaceOnUse" x1="138" y1="88.135" x2="524.16" y2="39.865">${ink}</linearGradient>
+  <linearGradient id="letters" gradientUnits="userSpaceOnUse" x1="138" y1="80.625" x2="404" y2="47.375">${ink}</linearGradient>
 </defs>
 ${home?'':'<rect width="100%" height="100%" fill="#fbfcfd"/>'}
 <svg width="100%" height="100%" viewBox="-352 -354 704 708">
-  <g class="type"><g transform="translate(-268.58 -64)" fill="url(#letters)">
+  <g class="type"><g transform="translate(-208.5 -64)" fill="url(#letters)">
     ${word.map((glyph,i)=>glyph.replace('<path ','<path class="g'+i+'" ')).join('\n    ')}
   </g></g>
-  <g class="signature" transform="translate(-204.58 0)">
+  <g class="signature" transform="translate(-144.5 0)">
     <g class="tilt" fill="none" stroke="url(#signal)" stroke-linecap="round" stroke-linejoin="round" stroke-width="${weight}">
       <path class="pen" d="${path(1)}"/>
       <path class="pen" d="${path(-1)}"/>
