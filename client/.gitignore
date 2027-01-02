@@ -1,0 +1,8 @@
+target/
+android/.gradle/
+android/build/
+android/local.properties
+*.p12
+*.dpapi
+*.jks
+*.keystore

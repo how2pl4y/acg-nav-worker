@@ -152,8 +152,9 @@ function link(label, href) {
   a.target = "_top";
   return a;
 }
-function portrait(name, url) {
-  const icon = el("span", Array.from(name)[0], "portrait");
+function portraits(name, url) {
+  const icon = el("span", Array.from(name)[0], "portrait"),
+    menuIcon = icon.cloneNode(true);
   try {
     const u = new URL(url);
     if (
@@ -165,11 +166,33 @@ function portrait(name, url) {
       const img = el("img");
       img.alt = "";
       img.referrerPolicy = "no-referrer";
-      img.onload = () => icon.replaceChildren(img);
+      img.onload = () => {
+        icon.replaceChildren(img);
+        // Cloning a no-store image would request the avatar again.
+        const canvas = el("canvas");
+        canvas.width = canvas.height = 184;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        const w = img.naturalWidth,
+          h = img.naturalHeight;
+        const side = Math.min(w, h);
+        ctx.drawImage(
+          img,
+          (w - side) / 2,
+          (h - side) / 2,
+          side,
+          side,
+          0,
+          0,
+          canvas.width,
+          canvas.height,
+        );
+        menuIcon.replaceChildren(canvas);
+      };
       img.src = u.href;
     }
   } catch {}
-  return icon;
+  return [icon, menuIcon];
 }
 function glyph(name) {
   const paths = {
@@ -262,7 +285,7 @@ button:disabled { opacity: .6; cursor: wait; }
   font-weight: 650;
   overflow: hidden;
 }
-img { width: 100%; height: 100%; object-fit: cover; }
+img, canvas { width: 100%; height: 100%; object-fit: cover; }
 .trigger { padding: 5px 9px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(20px) saturate(170%); }
 .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(26vw, 154px); }
 [popover] {
@@ -439,6 +462,7 @@ class Base extends HTMLElement {
       const open = e.newState === "open";
       trigger.setAttribute("aria-expanded", String(open));
       if (open) {
+        position();
         observer = new ResizeObserver(position);
         observer.observe(box);
         window.addEventListener("resize", position);
@@ -456,16 +480,11 @@ class Base extends HTMLElement {
       },
       { once: true },
     );
-    trigger.onclick = () => {
-      if (box.matches(":popover-open")) {
-        box.hidePopover();
-        return;
-      }
-      box.replaceChildren();
-      fill(box);
-      box.showPopover();
-      position();
-    };
+    trigger.type = "button";
+    trigger.popoverTargetElement = box;
+    box.addEventListener("beforetoggle", (e) => {
+      if (e.newState === "open") fill(box);
+    });
     trigger.onkeydown = (e) => {
       if (e.key === "ArrowDown") {
         e.preventDefault();
@@ -541,16 +560,14 @@ class Account extends Base {
     const trigger = el("button", null, "trigger");
     const username = "@" + user.username;
     trigger.setAttribute("aria-label", "账号 " + username);
-    trigger.append(
-      portrait(user.username, user.avatar),
-      el("span", username, "label"),
-    );
+    const [icon, menuIcon] = portraits(user.username, user.avatar);
+    trigger.append(icon, el("span", username, "label"));
     trigger.append(glyph("down"));
     const menu = (box) => {
       const head = el("div", null, "identity"),
         meta = el("div");
       meta.append(el("strong", username), el("small", user.role));
-      head.append(portrait(user.username, user.avatar), meta);
+      head.append(menuIcon, meta);
       box.replaceChildren(head, el("hr"));
       for (const [section, name] of Object.entries({
         profile: "个人资料",

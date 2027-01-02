@@ -1,0 +1,28 @@
+plugins { id 'com.android.application' version '8.9.2' }
+android {
+    namespace 'io.github.how2pl4y.echo1017'
+    compileSdk 35
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    defaultConfig {
+        applicationId 'io.github.how2pl4y.echo1017'
+        minSdk 24
+        targetSdk 34
+        versionCode 3
+        versionName '0.3.0'
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.fixture' }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'rules.pro'
+        }
+    }
+}
+dependencies {
+    implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'androidx.credentials:credentials:1.6.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.6.0'
+}
+
+

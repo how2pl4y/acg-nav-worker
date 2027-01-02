@@ -17,3 +17,4 @@ Thumbs.db
 
 # Local source font, only outlined logos ship
 /tools/fonts/Minecraft.ttf
+/outputs/

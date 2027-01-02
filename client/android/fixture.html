@@ -1,0 +1,14 @@
+<!DOCTYPE html><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{font:18px sans-serif}input,a{display:block;margin:34px 0;font-size:18px}</style>
+<button style="font-size:20px" onclick="saveFile()">Blob test</button>
+<a href="data:text/plain;base64,RUNITyMxMDE3" download="echo-inline.txt">Data test</a>
+<script>function saveFile(){
+const a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob(['Status:'.repeat(100000)],{type:'text/plain'}));
+a.download='echo-large.txt';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(a.href);
+}</script>
+<label>Single TXT<input type=file accept="text/plain" onchange="show(this)"></label>
+<label>Multiple<input type=file multiple onchange="show(this)"></label>
+<div id="result">No selection</div>
+<a href="https://github.com/how2pl4y/acg-nav-worker/releases/download/client-v0.1.0/SHA256SUMS.txt">Download checksum</a>
+<script>async function show(e){let files=Array.from(e.files);document.getElementById("result").innerText=files.length+" files: "+(await Promise.all(files.map(f=>f.text()))).join(",")}</script>
+
