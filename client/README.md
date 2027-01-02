@@ -4,6 +4,17 @@
 
 Windows 使用 Rust x86_64-pc-windows-msvc、Visual Studio C++ Build Tools 和 Windows SDK。静态链接 C 运行库和 WebView2Loader。需要系统 WebView2 Runtime 及网络。网页配置位于 android/assets/config.json。
 
-Android 需要 JDK 21、Gradle 8.11.1 和 Android SDK 35（设置 ANDROID_HOME）。网页配置位于 android/src/main/assets/config.json。修改网址时同步修改两端。debug 后缀 .fixture 仅用于测试单选、多选及下载，不应用于分发。release 版本包名 io.github.how2pl4y.echo1017，更新时递增 versionCode 并保留签名。不要将证书目录中的私钥或密码文件上传到仓库。
+Android 需要 JDK 21、Gradle 8.11.1 和 Android SDK 35（设置 ANDROID_HOME）。网页配置位于 android/src/main/assets/config.json。修改网址时同步修改两端。debug 后缀 .fixture 仅用于测试单选、多选及下载，不应用于分发。release 版本包名 io.github.how2pl4y.echo1017，更新时递增 versionCode 并保留签名。
+## Android 正式签名
+
+`build.ps1 Android` 默认从本机的 `D:\dev\Echo1017\` 读取以下三个文件。它们只用于本地签名和验签，请勿提交到 Git、上传到 GitHub Actions 或随 Release 发布。
+
+| 文件 | 用途 |
+| --- | --- |
+| `echo.cer` | Echo #1017 的公钥证书。构建脚本用它的 SHA-256 指纹核对 APK 的实际签名，1017-key 的 `assetlinks.json` 也使用该指纹。 |
+| `echo.p12` | PKCS#12 密钥库，包含签名私钥和证书，密钥别名为 `echo`。后续版本请沿用此私钥，以便用户覆盖安装。 |
+| `password.dpapi` | 由 Windows DPAPI 加密的密钥库密码。构建脚本在签名时临时解密，通常只有原电脑上的原 Windows 用户才能直接使用。 |
+
+请离线妥善备份密钥库，并单独安全保管可恢复的密码。重装系统或迁移电脑前，请先确认能恢复私钥，仅复制 `password.dpapi` 可能无法解密。
 
 Windows 窗口运行代码基于 web2exe 9f5c16e1673fb9fb2ba149fe7e5a69cfe6d43612，保留原项目的许可及署名。图标使用 how2pl4y/acg-nav-worker 源码中的标志。Android 使用独立的 Java WebView 客户端。网站登录和通行密钥取决于服务端和设备。Android 下载使用系统文档选择器，网页生成文件需保持页面打开，下载过程中请勿退出。下载菜单显示系统下载目录，也可以在文件管理器查看选定的其他目录。
