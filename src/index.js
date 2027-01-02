@@ -26,6 +26,8 @@ export default {
       return response;
     }
 
+    if (path === "/api/intro") return claimIntro(request, env);
+
     if (request.method === "OPTIONS") {
       return new Response(null, {
         headers: {
@@ -43,7 +45,7 @@ export default {
     }
 
     if (path === "/signed-out") {
-      return noStoreHtml(authPage("已退出登录", "已退出1017号回响管理后台。", true));
+      return noStoreHtml(authPage("已退出登录", "已退出拾柒遗声管理后台。", true));
     }
 
     // 旧的人类认证入口已停用，脚本应使用独立的 X-Nav-Token。
@@ -347,8 +349,9 @@ async function handleApiLinks(request, env) {
 
 /* ==================== 站点与样式 ==================== */
 
-const SITE_NAME = "1017号回响";
-const BRAND_NAME = "1017号回响 · #1017 ECHO";
+const PAGE_TITLE = "遺聲·拾柒 丨 ECHO #1017";
+const SITE_NAME = "拾柒遗声";
+const BRAND_NAME = "拾柒遗声 · ECHO #1017";
 const BRAND_LINK = `<a class="brand" href="/" aria-label="${BRAND_NAME}，返回首页">${BRAND_EN_SVG}</a>`;
 const FAVICON = `data:image/svg+xml,${encodeURIComponent(BRAND_SYMBOL_SVG)}`;
 const BRAND_HEAD = `<link rel="icon" type="image/svg+xml" href="${FAVICON}">
@@ -577,7 +580,29 @@ function hostOf(url) {
   }
 }
 
+// Shift UTC+8 back four hours so the day changes at 04:00 Beijing time.
+export function introDay(now) {
+  return Math.floor((now + 4 * 3600000) / 86400000);
+}
+
+async function claimIntro(request, env) {
+  const reply = (play, status = 200) => Response.json({ play }, {
+    status, headers: { "Cache-Control": "private, no-store" },
+  });
+  if (request.method !== "POST") return reply(false, 405);
+  if (request.headers.get("Origin") !== new URL(request.url).origin ||
+      request.headers.get("X-Intro") !== "1") return reply(false, 403);
+  try {
+    const user = await create1017Key(env).getUser(request);
+    if (!user) return reply(false, 401);
+    return reply(await env.DAILY_INTRO.get(env.DAILY_INTRO.idFromName(user.id)).claim());
+  } catch {
+    return reply(false, 503);
+  }
+}
+
 async function handleHome(request, env) {
+  const hasSession = /(?:^|;\s*)__Host-1017s=/.test(request.headers.get("Cookie") || "");
   const links = (await getLinks(env)) || [];
 
   const cards = links
@@ -601,7 +626,7 @@ async function handleHome(request, env) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>${escapeHtml(BRAND_NAME)}</title>
+  <title>${PAGE_TITLE}</title>
   ${BRAND_HEAD}
   <style>${APP_CSS}
     html {
@@ -646,7 +671,7 @@ async function handleHome(request, env) {
   </script>
 </head>
 <body>
-  <dialog id="echo-intro" aria-label="1017号回响">
+  <dialog id="echo-intro" aria-label="拾柒遗声">
     <span class="paper" aria-hidden="true"></span>
     <img alt="" draggable="false" fetchpriority="high">
     <button type="button" aria-label="跳过开场动画">跳过</button>
@@ -658,8 +683,7 @@ async function handleHome(request, env) {
       const motion = matchMedia("(prefers-reduced-motion: reduce)");
       const key = "echo:intro:signature";
       if (!box.showModal || !image.animate || motion.matches || location.hash || document.hidden) return box.remove();
-      try { if (sessionStorage.getItem(key)) return box.remove(); }
-      catch { return box.remove(); }
+      let guest = !${hasSession};
 
       let timer, flight;
       function end() {
@@ -713,14 +737,26 @@ async function handleHome(request, env) {
       image.onerror = end;
       image.onload = () => {
         clearTimeout(timer);
-        try { sessionStorage.setItem(key, "seen"); } catch {}
+        if (guest) { try { sessionStorage.setItem(key, "seen"); } catch {} }
         timer = setTimeout(land, 1850);
       };
       addEventListener("pagehide", end);
       motion.addEventListener("change", end);
       box.showModal();
       timer = setTimeout(end, 1100);
-      image.src = "/assets/echo/intro.svg";
+      async function start() {
+        if (!guest) {
+          const response = await fetch("/api/intro", {
+            method: "POST", headers: { "X-Intro": "1" }, cache: "no-store"
+          });
+          if (response.status === 401) guest = true;
+          else if (!response.ok || !(await response.json()).play) return end();
+        }
+        if (!box.open || document.hidden || location.hash || motion.matches) return end();
+        if (guest && sessionStorage.getItem(key)) return end();
+        image.src = "/assets/echo/intro.svg?v=2";
+      }
+      start().catch(end);
     })();
   </script>
   ${SKY_SVG}
@@ -755,7 +791,7 @@ async function handleHome(request, env) {
 </html>`;
 
   return new Response(html, {
-    headers: { "Content-Type": "text/html; charset=utf-8" },
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store" },
   });
 }
 
@@ -1188,7 +1224,7 @@ function authPage(title, message, login = false, returnTo = "/admin", account = 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>${escapeHtml(title)} · ${SITE_NAME}</title>
+  <title>${PAGE_TITLE}</title>
   ${BRAND_HEAD}
   <meta name="robots" content="noindex">
   <style>${APP_CSS}${AUTH_CSS}</style>
@@ -1287,7 +1323,7 @@ async function handleAdmin(request, env) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>管理后台 · ${escapeHtml(SITE_NAME)}</title>
+  <title>${PAGE_TITLE}</title>
   ${BRAND_HEAD}
   <meta name="robots" content="noindex">
   <style>${APP_CSS}${ADMIN_CSS}</style>
