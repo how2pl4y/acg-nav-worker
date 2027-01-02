@@ -1,59 +1,52 @@
 #Requires -Version 7.4
-using namespace System.Security.Cryptography
 using namespace System.IO
-param([string]$BackupPath, [string]$SigningDir = 'D:\dev\Echo1017')
-. "$PSScriptRoot\signing-common.ps1"
+using namespace System.Security.Cryptography.X509Certificates
 
-$dir = Resolve-SigningPath $SigningDir
-if (!$BackupPath) { $BackupPath = Join-Path $dir $backupName }
-$file = Resolve-SigningPath $BackupPath
-$names = 'echo.p12', 'echo.cer', 'password.dpapi'
-foreach ($name in $names) {
-    if (Test-Path -LiteralPath "$dir\$name") { throw "已有 $name，请指定其他恢复目录。" }
+param([string]$SigningDir = 'D:\dev\Echo1017')
+$ErrorActionPreference = 'Stop'
+if (!$IsWindows) { throw 'DPAPI 需要 Windows，请使用 Windows 上的 PowerShell 7.4 或更高版本。' }
+
+$dir = (Get-Item -LiteralPath $SigningDir).FullName
+$root = [Path]::GetFullPath("$PSScriptRoot\..")
+if ($dir -eq $root -or $dir.StartsWith("$root\", [StringComparison]::OrdinalIgnoreCase)) {
+    throw '请将签名文件放在仓库外。'
 }
-$size = (Get-Item -LiteralPath $file).Length
-if ($size -le 49 -or $size -gt 16MB) { throw '备份文件长度异常。' }
-$data = [File]::ReadAllBytes($file)
-if ([Text.Encoding]::ASCII.GetString($data, 0, 5) -cne 'ECHO1') { throw '无法识别备份版本。' }
-$key = New-BackupKey ([byte[]]$data[5..20])
-$plain = [byte[]]::new($data.Length - 49)
+
+$store = Join-Path $dir 'echo.p12'
+$txt = Join-Path $dir 'password.txt'
+$cer = Join-Path $dir 'echo.cer'
+$dpapi = Join-Path $dir 'password.dpapi'
+foreach ($source in $store, $txt) {
+    if (![File]::Exists($source)) { throw "缺少文件 $source" }
+}
+$password = [File]::ReadAllText($txt).TrimEnd([char[]]"`r`n")
+if (!$password -or $password -match '[\r\n]') { throw 'password.txt 应只包含一行密钥库密码。' }
+$secure = ConvertTo-SecureString -String $password -AsPlainText -Force
+$password = $null
 try {
-    $aes = [AesGcm]::new($key, 16)
-    $cipher = [byte[]]::new($plain.Length)
-    [Array]::Copy($data, 49, $cipher, 0, $cipher.Length)
     try {
-        $aes.Decrypt([byte[]]$data[21..32], $cipher, [byte[]]$data[33..48], $plain, $magic)
-    } catch [CryptographicException] { throw '备份口令错误或文件已损坏。' }
-    $payload = [Text.Encoding]::UTF8.GetString($plain) | ConvertFrom-Json
-    $store = [Convert]::FromBase64String($payload.store)
-    $der = [Convert]::FromBase64String($payload.cert)
-    $pass = ConvertTo-SecureString -String $payload.password -AsPlainText -Force
-    $fingerprint = Test-SigningPair $store $der $pass
-    $protected = ConvertFrom-SecureString $pass
-    [Directory]::CreateDirectory($dir) | Out-Null
-    $stage = Join-Path $dir ([Path]::GetRandomFileName())
-    [Directory]::CreateDirectory($stage) | Out-Null
-    $moved = @()
-    try {
-        [File]::WriteAllBytes("$stage\echo.p12", $store)
-        [File]::WriteAllBytes("$stage\echo.cer", $der)
-        [File]::WriteAllText("$stage\password.dpapi", $protected)
-        foreach ($name in $names) {
-            [File]::Move("$stage\$name", "$dir\$name")
-            $moved += $name
-        }
-    } catch {
-        foreach ($name in $moved) { [File]::Delete("$dir\$name") }
-        throw
-    } finally {
-        foreach ($name in $names) { [File]::Delete("$stage\$name") }
-        [Directory]::Delete($stage)
+        $cert = [X509Certificate2]::new($store, $secure, [X509KeyStorageFlags]::EphemeralKeySet)
+    } catch { throw '无法打开 echo.p12，请检查密钥库和 password.txt。' }
+    if (!$cert.HasPrivateKey) { throw '密钥库缺少签名私钥。' }
+    $hash = $cert.GetCertHashString('SHA256')
+    if ([File]::Exists($cer) -and (Get-FileHash -LiteralPath $cer).Hash -ne $hash) {
+        throw '已有 echo.cer 与密钥库不匹配，未写入文件。请核对后在空目录恢复。'
     }
-    Write-Host "已恢复到 $dir，签名密码已由当前 Windows 用户重新加密。"
-    Write-Host "SHA-256 $fingerprint"
+    $encrypted = ConvertFrom-SecureString $secure
+    if (![File]::Exists($cer)) {
+        $stream = [File]::Open($cer, [FileMode]::CreateNew)
+        try { $stream.Write($cert.RawData, 0, $cert.RawData.Length) }
+        finally { $stream.Dispose() }
+    }
+    # 换机后旧 DPAPI 数据不可用，先写入临时文件再替换。
+    $temp = Join-Path $dir ([Path]::GetRandomFileName())
+    try {
+        [File]::WriteAllText($temp, $encrypted)
+        [File]::Move($temp, $dpapi, $true)
+    } finally { [File]::Delete($temp) }
+    Write-Host "已恢复 $cer 和 $dpapi"
+    Write-Host "证书 SHA-256 $hash"
 } finally {
-    if ($aes) { $aes.Dispose() }
-    if ($pass) { $pass.Dispose() }
-    [Array]::Clear($key)
-    [Array]::Clear($plain)
+    if ($cert) { $cert.Dispose() }
+    $secure.Dispose()
 }

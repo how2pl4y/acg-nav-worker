@@ -8,37 +8,27 @@ Android 需要 JDK 21、Gradle 8.11.1 和 Android SDK 35（设置 ANDROID_HOME�
 
 ## Android 正式签名
 
-`build.ps1 Android` 默认从本机的 `D:\dev\Echo1017\` 读取以下三个文件。它们只用于本地签名和验签，请勿提交到 Git、上传到 GitHub Actions 或随 Release 发布。
+换电脑只需备份 `D:\dev\Echo1017\` 中的 **`echo.p12` 和 `password.txt`**。两者放在一起就能使用签名私钥，请使用受保护的存储介质，勿上传到 GitHub、Actions 或 Release。
 
 | 文件 | 用途 |
 | --- | --- |
-| `echo.cer` | Echo #1017 的公钥证书。构建脚本用它的 SHA-256 指纹核对 APK 的实际签名，1017-key 的 `assetlinks.json` 也使用该指纹。 |
-| `echo.p12` | PKCS#12 密钥库，包含签名私钥和证书，密钥别名为 `echo`。后续版本请沿用此私钥，以便用户覆盖安装。 |
-| `password.dpapi` | 由 Windows DPAPI 加密的密钥库密码。构建脚本在签名时临时解密，通常只有原电脑上的原 Windows 用户才能直接使用。 |
+| `echo.p12` | 原始签名密钥库，包含别名为 `echo` 的私钥和证书。请保留它以便用户覆盖安装。 |
+| `password.txt` | 密钥库的明文密码，UTF-8 单行，仅恢复时读取。 |
+| `echo.cer` | 从密钥库导出的公钥证书，构建时用于核对 APK 签名。 |
+| `password.dpapi` | 为当前 Windows 用户加密的密码，供 `build.ps1` 使用。 |
 
-请离线妥善备份密钥库，并单独安全保管可恢复的密码。重装系统或迁移电脑前，请先确认能恢复私钥，仅复制 `password.dpapi` 可能无法解密。
+### 换机恢复
 
-### 换机前备份
-
-在原 Windows 用户下打开 PowerShell 7.4 或更高版本，进入仓库的 `client` 目录，运行以下命令并输入两次独立的备份口令（至少 12 个字符，建议使用密码管理器随机生成）。
-
-```powershell
-.\backup-signing.ps1
-```
-
-默认生成 `D:\dev\Echo1017\Echo1017-signing-backup.enc`，包含原始密钥库、公钥证书和密钥库密码。脚本使用 PBKDF2-HMAC-SHA256（600000 次迭代）派生密钥，并用 AES-256-GCM 加密和校验。请把备份复制到安全的离线介质，将口令单独保存。不要把备份上传到仓库、Actions 或 Release。
-
-### 在新电脑恢复
-
-在新电脑上以将来运行构建的 Windows 用户打开 PowerShell，进入 `client`，将路径换成实际的备份位置。
+1. 将 `echo.p12` 和 `password.txt` 复制到新电脑的 `D:\dev\Echo1017\`。
+2. 用将来构建 APK 的 Windows 用户打开 PowerShell 7.4 或更高版本，在仓库的 `client` 目录运行以下命令。
 
 ```powershell
-.\restore-signing.ps1 -BackupPath 'E:\Echo1017-signing-backup.enc'
+.\restore-signing.ps1
 ```
 
-输入备份口令后，脚本会验证文件完整性、私钥和证书，恢复到 `D:\dev\Echo1017\`，并为当前用户重新生成 `password.dpapi`。核对两次输出的证书 SHA-256 一致，确认能运行 `.\build.ps1 Android` 后再清理旧电脑。使用同一证书无需修改 1017-key 指纹。
+脚本会验证密码和私钥，补齐 `echo.cer`，并重新生成 `password.dpapi`。若已有证书与密钥库不匹配，脚本会停止。核对输出的证书 SHA-256 与 1017-key 的 `assetlinks.json` 一致后，即可运行 `.\build.ps1 Android`。使用原证书无需修改线上指纹。
 
-两个脚本都支持 `-SigningDir` 指定签名目录和 `-BackupPath` 指定备份文件。请使用仓库外的路径。脚本不会覆盖已有备份或签名文件，试恢复时请指定一个新的空目录。
+如使用其他目录，恢复和构建时都传入相同的 `-SigningDir`。日常构建不读取 `password.txt`，可在确认备份有效后将明文密码移至安全的离线存储。
 
 ## 项目说明
 
