@@ -353,7 +353,8 @@ const PAGE_TITLE = "遺聲·拾柒 丨 ECHO #1017";
 const SITE_WORDMARK = BRAND_ZH_SVG.replace("0 0 427 128", "136 31 270 64")
   .replace('class="hero-art"', 'width="64" height="16"');
 const BRAND_NAME = "拾柒遗声 · ECHO #1017";
-const BRAND_LINK = `<a class="brand" href="/" aria-label="${BRAND_NAME}，返回首页">${BRAND_EN_SVG}</a>`;
+const BRAND_TIP = `<span class="brand-tip" aria-hidden="true">${PAGE_TITLE}</span>`;
+const BRAND_LINK = `<a class="brand" href="/" aria-label="${BRAND_NAME}，返回首页">${BRAND_EN_SVG}${BRAND_TIP}</a>`;
 const FAVICON = `data:image/svg+xml,${encodeURIComponent(BRAND_SYMBOL_SVG)}`;
 const BRAND_HEAD = `<link rel="icon" type="image/svg+xml" href="${FAVICON}">
   <link rel="preload" href="/assets/echo/fonts/wenkai-400-ui.woff2" as="font" type="font/woff2" crossorigin>
@@ -423,6 +424,34 @@ main { padding-top: 30px; }
 }
 .brand { display: inline-flex; align-items: center; min-width: 0; text-decoration: none; border-radius: 8px; }
 .brand svg { display: block; width: clamp(162px, 52vw, 214px); max-width: 100%; height: auto; }
+.brand, .hero-title { position: relative; }
+.brand-tip {
+  position: absolute; z-index: 2; left: calc(100% + 8px); top: 50%;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 13px; border: 1px solid #dfd9f7; border-radius: 999px;
+  background: linear-gradient(110deg, #f5fcff, #fff 48%, #faf4ff);
+  box-shadow: 0 4px 14px #a78bfa26; color: #58547a;
+  font: 500 14px/1.45 var(--font); letter-spacing: .02em; white-space: nowrap;
+  pointer-events: none; visibility: hidden; opacity: 0; transform: translateY(-50%);
+}
+.brand-tip::before {
+  content: ""; width: 12px; height: 12px;
+  background: linear-gradient(135deg, #329fc4, #bd8aef);
+  clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brand-tip { transition: opacity .16s ease, visibility .16s; }
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.brand, .hero-title):hover > .brand-tip {
+    visibility: visible; opacity: 1; transition-delay: .25s;
+  }
+}
+.brand:focus-visible > .brand-tip { visibility: visible; opacity: 1; }
+@media (max-width: 680px) {
+  .brand-tip { left: 0; top: calc(100% + 4px); transform: none; }
+  .hero-title .brand-tip { top: auto; bottom: calc(100% + 2px); }
+}
 .topbar-link, .topbar-user {
   font-size: 16px; color: var(--muted); text-decoration: none;
   padding: 8px 12px; border-radius: 999px; border: 1px solid transparent;
@@ -796,7 +825,7 @@ async function handleHome(request, env) {
 
     <main>
       <div class="hero">
-        <h1 class="hero-title">${BRAND_ZH_SVG}</h1>
+        <h1 class="hero-title">${BRAND_ZH_SVG}${BRAND_TIP}</h1>
         <p class="lede">来自另一条时间线的信号，已成功接收。</p>
       </div>
 

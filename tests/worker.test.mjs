@@ -346,6 +346,10 @@ test("all landing pages use the same browser title", async () => {
   for (const path of ["/", "/signed-out", "/admin"]) {
     const page = await f.call(path, { headers: { cookie } });
     assert.match(page.headers.get("cache-control"), /no-store/);
-    assert.match(await page.text(), /<title>遺聲·拾柒 丨 ECHO #1017<\/title>/);
+    const html = await page.text();
+    assert.match(html, /<title>遺聲·拾柒 丨 ECHO #1017<\/title>/);
+    assert.doesNotMatch(html, /<svg[^>]*>\s*<title>/);
+    const tips = html.match(/class="brand-tip" aria-hidden="true">遺聲·拾柒 丨 ECHO #1017</g);
+    assert.equal(tips?.length ?? 0, path === "/" ? 2 : path === "/admin" ? 1 : 0);
   }
 });
