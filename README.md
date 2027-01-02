@@ -4,6 +4,12 @@
 
 首页和链接列表公开访问，后台通过 **1017K 统一通行证** 登录。支持链接新增、编辑、删除及拖动排序。
 
+## Echo #1017 客户端
+
+[下载 Android APK](https://github.com/how2pl4y/acg-nav-worker/releases/latest/download/Echo1017.apk) · [下载 Windows x64 EXE](https://github.com/how2pl4y/acg-nav-worker/releases/latest/download/Echo1017.exe) · [源码与构建说明](client/README.md)
+
+两个平台各下载一个文件即可，无需解压。Windows 需要 WebView2 Runtime。Android 从 0.3.0 起更换签名，旧版用户请先保存所需数据，再卸载旧版安装新版。卸载会清除应用本地数据。
+
 ## 一键部署到 Cloudflare
 
 1. Fork 或直接使用本仓库。
@@ -122,7 +128,7 @@ npx wrangler deploy --dry-run
 
 ### SDK 版本
 
-服务端 `src/1017k.js` 与浏览器模块 `public/assets/1017k-ui.js` 同时取自 1017K v1 SDK，已核对 1017K 源 Git 提交 `d4be2667fb8ea58252f2f2ddd53539c5bc43159b` 的服务端和 UI 模块，内容一致。应用采用该版本接入手册的标准权限组规范。
+服务端 `src/1017k.js` 基于 1017K v1 SDK。浏览器模块 `public/assets/1017k-ui.js` 已更新头像复用、弹出菜单定位和打开时机。
 
 ### 品牌资源
 
