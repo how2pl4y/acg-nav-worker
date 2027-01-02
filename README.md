@@ -2,7 +2,7 @@
 
 基于 Cloudflare Workers + KV 的轻量级个人导航页面。
 
-首页和链接列表公开访问，后台通过 **1017K 统一通行证** 登录。支持链接新增、编辑、删除及拖动排序。
+官方卡片公开访问，个人设置通过 **1017K 统一通行证** 登录。支持链接新增、编辑、删除及拖动排序。
 
 ## Echo #1017 客户端
 
@@ -32,7 +32,7 @@
 | 显示名称 | 拾柒遗声 |
 | 服务首页 | `https://www.10171017.xyz/` |
 | 回调地址 | `https://www.10171017.xyz/auth/callback` |
-| 业务角色 | `admin` |
+| 业务角色 | `user`、`admin` |
 | 业务功能权限（应用端映射） | `admin` → `links.manage`，中心详细权限可留空 |
 
 请使用正式 HTTPS 域名，回调地址必须与 SDK 生成的地址完全一致。应用角色与中心全局管理员身份分别授权。中心按新版标准组规范授予 `admin` 组即可；中心详细权限项可留空。
@@ -80,6 +80,9 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 | --- | --- | --- | --- |
 | 首页 / | 公开 | 公开 | 共享链接 |
 | GET /api/links | 公开 | 公开 | 共享链接 |
+| GET /settings | — | `user`、`admin` | 管理链接 |
+| PUT /api/display | — | 同上 + CSRF | 个人首页显示设置 |
+| POST、PUT、DELETE、PATCH /api/custom-links | — | 同上 + CSRF | 本人的自定义卡片 |
 | GET /admin 及子路径 | 用户名密码会话 | `admin`（应用端映射 `links.manage`） | 共享链接及管理界面 |
 | GET /api/me | 用户名密码会话 | `admin`（应用端映射 `links.manage`） | 当前管理员的用户名 |
 | POST /api/links（新增） | 会话 Cookie 或 X-Nav-Token | `admin`（应用端映射 `links.manage`）+ CSRF，或独立机器密钥 | 共享链接 |
@@ -92,7 +95,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 | /assets/1017k-ui.js | 无 | 公开静态资源 | 通行证 UI 模块 |
 | /assets/echo/* | 无 | 公开静态资源 | 品牌、背景与本地字体 |
 
-访客（未登录、未授权、显式 `guest`）、`user` 和未知组可浏览公开导航，只有可信标准 `admin` 组拥有应用端的 `links.manage` 功能权限。所有管理员共同操作同一组 KV 链接。浏览器的管理 API 在服务端验证管理组、会话和 Origin/CSRF。匿名、会话过期或撤销返回 401，权限不足或 CSRF 不符返回 403，中心服务故障返回 503。首页和公开读取独立于认证服务。
+访客默认浏览官方卡片。登录后，应用角色为 `user` 或 `admin` 的账户可从右上角「设置」进入「管理链接」，勾选一组或两组卡片并保存。两组同时显示时，官方链接排在前面。官方卡片全站共享，沿用 NAV 的 links 键，仅管理员和原有机器密钥可修改。每个账户只有一组自定义卡片，名称固定。个人链接和显示设置保存在 acg-nav 的 DAILY_INTRO SQLite Durable Object 的 cards 表中，按服务端验证的用户 ID 隔离。公开接口始终只返回官方链接。浏览器写入校验会话、角色和同源 CSRF。
 
 ## 脚本调用 API
 

@@ -5,19 +5,20 @@ export class AuthService extends WorkerEntrypoint {
     if (input.clientId !== "acg-nav" || input.clientSecret !== this.env.APP_SECRET) {
       return { ok: false, error: { code: "invalid_client", message: "invalid_client" } };
     }
-    if (input.sessionToken !== this.env.SESSION_TOKEN) {
+    const personal = input.sessionToken === this.env.USER_TOKEN;
+    if (!personal && input.sessionToken !== this.env.SESSION_TOKEN) {
       return { ok: false, error: { code: "unauthenticated", message: "unauthenticated" } };
     }
     return {
       ok: true,
       data: {
         user: {
-          id: "local-id",
+          id: personal ? "local-user" : "local-id",
           username: "local-admin",
           displayName: "Local admin",
           avatar: null,
           appId: "acg-nav",
-          role: "admin",
+          role: personal ? "user" : "admin",
           permissions: [],
           sessionExpiresAt: Math.floor(Date.now() / 1000) + 3600,
         },

@@ -16,6 +16,7 @@ test("workerd resolves AuthService, KV and the shipped UI asset", async () => {
   const authOrigin = "https://key.test";
   const appSecret = secret();
   const session = secret();
+  const userToken = secret();
   const machineToken = secret();
   const mf = new Miniflare({
     workers: [
@@ -49,7 +50,7 @@ test("workerd resolves AuthService, KV and the shipped UI asset", async () => {
         modules: true,
         modulesRules: [{ type: "ESModule", include: ["**/*.js"] }],
         compatibilityDate: "2024-09-23",
-        bindings: { APP_SECRET: appSecret, SESSION_TOKEN: session },
+        bindings: { APP_SECRET: appSecret, SESSION_TOKEN: session, USER_TOKEN: userToken },
       },
     ],
   });
@@ -105,6 +106,49 @@ test("workerd resolves AuthService, KV and the shipped UI asset", async () => {
     assert.equal(admin.status, 200);
     assert.match(await admin.text(), /key1017-account/);
     const csrf = (await (await fetch("/auth/csrf", { headers: authHeaders })).json()).data.csrfToken;
+
+    const userHeaders = { cookie: "__Host-1017s=" + userToken };
+    const page = async (path, headers) => (await fetch(path, { headers })).text();
+    const userCsrf = (await (await fetch("/auth/csrf", { headers: userHeaders })).json()).data.csrfToken;
+    const write = (path, method, body, admin = false) => fetch(path, {
+      method, body: JSON.stringify(body),
+      headers: { ...(admin ? authHeaders : userHeaders), origin: appOrigin,
+        "Content-Type": "application/json", "X-CSRF-Token": admin ? csrf : userCsrf },
+    });
+    const custom = "/api/custom-links";
+    const display = "/api/display";
+    const link = { title: "私有链接", url: "https://example.org" };
+    assert.match(await page("/", userHeaders), />设置<\/a>/);
+    const settings = await page("/settings?edit=official", userHeaders);
+    assert.match(settings, /管理链接/);
+    assert.match(settings, /data-api="\/api\/custom-links"/);
+    assert.doesNotMatch(settings, /选择编辑对象/);
+    new Function(settings.split("<script>").pop().split("</script>")[0]);
+    assert.match(await page("/settings?edit=official", authHeaders), /data-api="\/api\/links"/);
+    assert.equal((await write("/api/links", "POST", link)).status, 403);
+    assert.equal((await fetch(custom, { method: "POST", headers: userHeaders })).status, 403);
+    assert.equal((await write(display, "PUT", { official: false, custom: false })).status, 400);
+    const first = await write(custom, "POST", link);
+    assert.equal(first.status, 201);
+    const privateId = (await first.json()).id;
+    assert.doesNotMatch(await page("/", userHeaders), /私有链接/);
+    assert.equal((await write(display, "PUT", { official: false, custom: true })).status, 200);
+    assert.match(await page("/", userHeaders), /私有链接/);
+    assert.doesNotMatch(await page("/", userHeaders), /鸽子窝/);
+    assert.doesNotMatch(await page("/settings", authHeaders), /私有链接/);
+    assert.doesNotMatch(await page("/api/links"), /私有链接/);
+    assert.equal((await write(custom, "PUT", { id: privateId, title: "越权" }, true)).status, 404);
+    assert.equal((await write(custom, "POST", { ...link, title: "管理员私人" }, true)).status, 201);
+    assert.equal((await write(display, "PUT", { official: true, custom: true }, true)).status, 200);
+    const both = await page("/", authHeaders);
+    assert.match(both, /管理员私人/);
+    assert.match(both, /鸽子窝/);
+    assert.doesNotMatch(await page("/"), /管理员私人|私有链接/);
+    assert.equal((await write(custom, "PUT", { id: privateId, title: "已修改" })).status, 200);
+    assert.equal((await write(custom, "PATCH", { order: [privateId] })).status, 200);
+    assert.match(await page("/", userHeaders), /已修改/);
+    assert.equal((await write(custom, "DELETE", { id: privateId })).status, 200);
+    assert.doesNotMatch(await page("/", userHeaders), /已修改|管理员私人/);
 
     const post = (headers) => fetch("/api/links", {
       method: "POST",

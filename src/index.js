@@ -40,6 +40,11 @@ export default {
       });
     }
 
+    if (path === "/settings") return handleAdmin(request, env, true);
+    if (path === "/api/custom-links" || path === "/api/display") {
+      return handlePersonal(request, env, path);
+    }
+
     if (path === "/admin" || path.startsWith("/admin/")) {
       return handleAdmin(request, env);
     }
@@ -242,18 +247,59 @@ async function handleApiLinks(request, env) {
     return jsonResponse({ error: "请求格式错误" }, 400);
   }
 
-  if (request.method === "POST") {
-    let body;
-    try {
-      body = await request.json();
-    } catch (err) {
-      return jsonResponse({ error: "请求格式错误" }, 400);
-    }
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return jsonResponse({ error: "请求格式错误" }, 400);
-    }
+  const body = await request.json().catch(() => null);
+  const result = changeLinks(await getLinks(env), request.method, body);
+  if (result.links) await saveLinks(env, result.links);
+  return jsonResponse(result.data, result.status);
+}
 
-    const links = await getLinks(env);
+function safeUrl(value) {
+  try {
+    return ["http:", "https:"].includes(new URL(value, "https://nav.invalid/").protocol);
+  } catch { return false; }
+}
+
+function canCustomize(user) {
+  return user?.role === "user" || user?.role === "admin";
+}
+
+function account(env, user) {
+  return env.DAILY_INTRO.get(env.DAILY_INTRO.idFromName(user.id));
+}
+
+async function handlePersonal(request, env, path) {
+  const display = path === "/api/display";
+  if (!(display ? ["PUT"] : ["POST", "PUT", "DELETE", "PATCH"]).includes(request.method)) {
+    return jsonResponse({ error: "Method not allowed" }, 405);
+  }
+  try {
+    const key = create1017Key(env);
+    const guard = await key.requireUser(request);
+    if (!guard.ok) return guard.response;
+    if (!canCustomize(guard.user) || !(await key.verifyCsrf(request))) {
+      return key.errorResponse(new AuthError("forbidden"));
+    }
+    const body = await request.json().catch(() => null);
+    const store = account(env, guard.user);
+    if (display) {
+      if (typeof body?.official !== "boolean" || typeof body?.custom !== "boolean" ||
+          !(body.official || body.custom)) return jsonResponse({ error: "请至少选择一组卡片" }, 400);
+      await store.setDisplay(body.official, body.custom);
+      return jsonResponse({ success: true });
+    }
+    const result = await store.editLinks(request.method, body);
+    return jsonResponse(result.data, result.status);
+  } catch (error) {
+    return authErrorResponse(error);
+  }
+}
+
+export function changeLinks(links, method, body) {
+  const failure = (data, status) => ({ data, status });
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return failure({ error: "请求格式错误" }, 400);
+  }
+  if (method === "POST") {
     const newLink = {
       id: crypto.randomUUID(),
       title: str(body.title) || "未命名",
@@ -262,89 +308,56 @@ async function handleApiLinks(request, env) {
       icon: str(body.icon) || "🔗",
       color: normalizeColor(body.color),
     };
+    if (!safeUrl(newLink.url)) return failure({ error: "链接格式错误" }, 400);
     links.push(newLink);
-    await saveLinks(env, links);
-    return jsonResponse(newLink, 201);
+    return { links, data: newLink, status: 201 };
   }
 
   // 排序：只接收「id 顺序」数组，不重新上传链接内容
-  if (request.method === "PATCH") {
-    let body;
-    try {
-      body = await request.json();
-    } catch (err) {
-      return jsonResponse({ error: "请求格式错误" }, 400);
-    }
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return jsonResponse({ error: "请求格式错误" }, 400);
-    }
-
+  if (method === "PATCH") {
     const order = body && body.order;
     if (!Array.isArray(order)) {
-      return jsonResponse({ error: "order 必须是 id 数组" }, 400);
+      return failure({ error: "order 必须是 id 数组" }, 400);
     }
 
-    const links = await getLinks(env);
     const byId = new Map(links.map((l) => [l.id, l]));
 
     // 必须与现有链接一一对应，否则宁可拒绝也不要把链接搞丢
     if (order.length !== links.length || new Set(order).size !== order.length) {
-      return jsonResponse({ error: "排序数据与当前链接不一致，请刷新页面后重试" }, 409);
+      return failure({ error: "排序数据与当前链接不一致，请刷新页面后重试" }, 409);
     }
     const reordered = [];
     for (const id of order) {
       const l = byId.get(id);
       if (!l) {
-        return jsonResponse({ error: "排序数据与当前链接不一致，请刷新页面后重试" }, 409);
+        return failure({ error: "排序数据与当前链接不一致，请刷新页面后重试" }, 409);
       }
       reordered.push(l);
     }
 
-    await saveLinks(env, reordered);
-    return jsonResponse({ success: true, order: order });
+    return { links: reordered, data: { success: true, order } };
   }
 
-  if (request.method === "PUT") {
-    let body;
-    try {
-      body = await request.json();
-    } catch (err) {
-      return jsonResponse({ error: "请求格式错误" }, 400);
-    }
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return jsonResponse({ error: "请求格式错误" }, 400);
-    }
-
-    const links = await getLinks(env);
+  if (method === "PUT") {
     const idx = links.findIndex((l) => l.id === body.id);
-    if (idx === -1) return jsonResponse({ error: "链接不存在（可能已被删除）" }, 404);
+    if (idx === -1) return failure({ error: "链接不存在（可能已被删除）" }, 404);
 
-    const patch = { ...body };
-    delete patch.id;
+    const patch = {};
+    for (const field of ["title", "url", "desc", "icon", "color"]) {
+      if (typeof body[field] === "string") patch[field] = body[field];
+    }
+    if (patch.url !== undefined && !safeUrl(patch.url)) return failure({ error: "链接格式错误" }, 400);
     if (patch.color !== undefined) patch.color = normalizeColor(patch.color, links[idx].color);
     links[idx] = { ...links[idx], ...patch };
-    await saveLinks(env, links);
-    return jsonResponse(links[idx]);
+    return { links, data: links[idx] };
   }
 
-  if (request.method === "DELETE") {
-    let body;
-    try {
-      body = await request.json();
-    } catch (err) {
-      return jsonResponse({ error: "请求格式错误" }, 400);
-    }
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return jsonResponse({ error: "请求格式错误" }, 400);
-    }
-
-    let links = await getLinks(env);
+  if (method === "DELETE") {
     links = links.filter((l) => l.id !== body.id);
-    await saveLinks(env, links);
-    return jsonResponse({ success: true });
+    return { links, data: { success: true } };
   }
 
-  return jsonResponse({ error: "Method not allowed" }, 405);
+  return failure({ error: "Method not allowed" }, 405);
 }
 
 /* ==================== 站点与样式 ==================== */
@@ -633,13 +646,21 @@ async function claimIntro(request, env) {
 
 async function handleHome(request, env) {
   const hasSession = /(?:^|;\s*)__Host-1017s=/.test(request.headers.get("Cookie") || "");
-  const links = (await getLinks(env)) || [];
+  let user, preferences;
+  if (hasSession) {
+    try {
+      user = await create1017Key(env).getUser(request);
+      if (canCustomize(user)) preferences = await account(env, user).cards();
+    } catch { /* 认证或个人存储暂不可用时，仍可浏览公开导航。 */ }
+  }
+  const links = preferences?.official === false ? [] : (await getLinks(env)) || [];
+  if (preferences?.custom) links.push(...preferences.links);
 
   const cards = links
     .map((l) => {
       const host = hostOf(l.url);
       return `
-      <a class="card" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">
+      <a class="card" href="${escapeHtml(safeUrl(l.url) ? l.url : "#")}" target="_blank" rel="noopener noreferrer">
         <span class="card-icon" style="--accent:${escapeHtml(normalizeColor(l.color))}">${escapeHtml(l.icon || "🔗")}</span>
         <span class="card-body">
           <span class="card-title">${escapeHtml(l.title)}</span>
@@ -820,7 +841,7 @@ async function handleHome(request, env) {
   <div class="shell">
     <div class="topbar">
       ${BRAND_LINK}
-      <a class="topbar-link" href="/admin">管理</a>
+      <a class="topbar-link" href="/settings">${canCustomize(user) ? "设置" : "登录"}</a>
     </div>
 
     <main>
@@ -834,7 +855,7 @@ async function handleHome(request, env) {
           cards ||
           `<div class="empty">
             <p class="empty-title">还没有添加链接</p>
-            <p class="empty-desc">到 <a href="/admin">管理后台</a> 添加第一条吧 ~</p>
+            <p class="empty-desc"><a href="/settings">管理链接</a></p>
           </div>`
         }
       </div>
@@ -865,6 +886,14 @@ function escapeHtml(str) {
 
 // 后台样式：同一套设计变量，桌面用表格、窄屏用卡片，避免横向滚动
 const ADMIN_CSS = `
+.display-options, .edit-options { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+.display-options { padding:16px 18px; font-size:14px; }
+.display-options label { display:flex; align-items:center; gap:6px; cursor:pointer; }
+.display-options input { width:17px; height:17px; accent-color:var(--ink); }
+.display-options button { margin-left:auto; }
+.edit-options { margin-top:24px; gap:8px; }
+.edit-options + .panel { margin-top:12px; }
+
 .panel {
   margin-top: 24px; background: var(--surface);
   border: 1px solid rgba(255, 255, 255, .85); border-radius: var(--radius-lg);
@@ -1041,7 +1070,7 @@ async function api(method, data, path) {
   }
   const { data: { csrfToken } } = await responseData(csrf);
   try {
-    res = await fetch(path || "/api/links", {
+    res = await fetch(path || document.getElementById("tbody").dataset.api, {
       method: method,
       headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
       body: JSON.stringify(data),
@@ -1053,6 +1082,24 @@ async function api(method, data, path) {
   }
   return responseData(res);
 }
+
+document.getElementById("display-options").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const official = form.elements.official.checked;
+  const custom = form.elements.custom.checked;
+  if (!official && !custom) return toast("请至少选择一组卡片", true);
+  const fields = Array.from(form.elements);
+  fields.forEach(field => field.disabled = true);
+  try {
+    await api("PUT", { official, custom }, "/api/display");
+    toast("首页显示已保存");
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    fields.forEach(field => field.disabled = false);
+  }
+});
 
 document.querySelectorAll(".btn-save").forEach((btn) => {
   btn.addEventListener("click", async () => {
@@ -1325,18 +1372,22 @@ function adminAuthFailure(response, request, returnTo) {
   );
 }
 
-async function handleAdmin(request, env) {
+async function handleAdmin(request, env, settings = false) {
   if (request.method !== "GET") return jsonResponse({ error: "Method not allowed" }, 405);
   let guard;
   try {
     const key = create1017Key(env);
-    guard = await key.requireUser(request, { ...ADMIN_ACCESS, mode: "page" });
+    guard = await key.requireUser(request, { ...(settings ? {} : ADMIN_ACCESS), mode: "page" });
+    if (guard.ok && !canCustomize(guard.user)) throw new AuthError("forbidden");
   } catch (error) {
     return adminAuthFailure(authErrorResponse(error), request);
   }
   if (!guard.ok) return adminAuthFailure(guard.response, request);
 
-  const links = (await getLinks(env)) || [];
+  const admin = guard.user.role === "admin";
+  const custom = settings && (!admin || new URL(request.url).searchParams.get("edit") !== "official");
+  const prefs = env.DAILY_INTRO ? await account(env, guard.user).cards() : { official: true, custom: false, links: [] };
+  const links = custom ? prefs.links : (await getLinks(env)) || [];
 
   const rows = links
     .map(
@@ -1392,20 +1443,32 @@ async function handleAdmin(request, env) {
     <div class="topbar">
       ${BRAND_LINK}
       <span class="topbar-actions">
+        <a class="topbar-link" href="/">返回首页</a>
         <key1017-account theme="light" compact></key1017-account>
       </span>
     </div>
 
     <main>
-      <p class="eyebrow">管理</p>
-      <h1 class="display">链接</h1>
-      <p class="lede">改动保存后立即生效，首页与后台都会同步更新。</p>
+      <p class="eyebrow">设置</p>
+      <h1 class="display">管理链接</h1>
+      <p class="lede">选择首页要显示的卡片，可同时显示两组。显示设置仅对自己生效。</p>
 
+      <form id="display-options" class="panel display-options">
+        <strong>首页显示</strong>
+        <label><input type="checkbox" name="official" ${prefs.official ? "checked" : ""}>官方卡片</label>
+        <label><input type="checkbox" name="custom" ${prefs.custom ? "checked" : ""}>自定义卡片</label>
+        <button type="submit" class="btn btn-primary">保存显示设置</button>
+      </form>
+
+      ${admin ? `<nav class="edit-options" aria-label="选择编辑对象">
+        <a class="btn ${custom ? "btn-primary" : "btn-ghost"}" href="/settings">自定义卡片</a>
+        <a class="btn ${custom ? "btn-ghost" : "btn-primary"}" href="/settings?edit=official">官方卡片</a>
+      </nav>` : ""}
       <section class="panel">
         <div class="panel-head">
           <div>
-            <h2>全部链接</h2>
-            <p>改内容点该行的「保存」；调顺序拖左侧手柄，或用 ▲▼</p>
+            <h2>${custom ? "自定义卡片 · 仅自己可见" : "官方卡片 · 修改将影响所有使用者"}</h2>
+            <p>修改后点击该行的「保存」，拖动手柄或使用 ▲▼ 排序。</p>
           </div>
           <span class="count">${links.length} 条</span>
         </div>
@@ -1416,7 +1479,7 @@ async function handleAdmin(request, env) {
               <th>排序</th><th>图标</th><th>标题</th><th>链接</th><th>描述</th><th>颜色</th><th style="text-align:right">操作</th>
             </tr>
           </thead>
-          <tbody id="tbody">
+          <tbody id="tbody" data-api="${custom ? "/api/custom-links" : "/api/links"}">
 ${rows || `<tr><td class="empty-row" colspan="7">还没有链接，用下面的表单添加第一条。</td></tr>`}
           </tbody>
         </table>
