@@ -8,6 +8,7 @@ import okhttp3.*;
 import org.json.*;
 
 final class Updates {
+    private static final String PAGES="https://how2pl4y.github.io/acg-nav-worker/";
     private static final String REPO="how2pl4y/acg-nav-worker";
     private static final OkHttpClient http=new OkHttpClient.Builder().callTimeout(20,TimeUnit.SECONDS).build();
     private static boolean busy;
@@ -27,7 +28,7 @@ final class Updates {
         new Thread(()->{
             try{
                 String current=app.getPackageManager().getPackageInfo(app.getPackageName(),0).versionName;
-                Request req=new Request.Builder().url("https://api.github.com/repos/"+REPO+"/releases/latest")
+                Request req=new Request.Builder().url(PAGES+"latest.json")
                     .header("User-Agent","Echo1017").build();
                 try(Response response=http.newCall(req).execute()){
                     if(!response.isSuccessful())throw new IllegalStateException();
@@ -48,7 +49,7 @@ final class Updates {
                         new AlertDialog.Builder(app).setTitle("发现新版 v"+latest)
                             .setMessage("当前版本 v"+current+"。从 GitHub 下载 APK 后，请使用系统安装器覆盖安装。")
                             .setPositiveButton("下载",(d,w)->{
-                                try{app.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}
+                                try{app.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(PAGES+"Echo1017.apk")));}
                                 catch(android.content.ActivityNotFoundException e){app.toast("未找到浏览器");}
                             }).setNegativeButton("取消",null).show();
                     });

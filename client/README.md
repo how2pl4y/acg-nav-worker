@@ -39,3 +39,7 @@ Windows 窗口运行代码基于 web2exe 9f5c16e1673fb9fb2ba149fe7e5a69cfe6d4361
 从左到右为返回、前进、首页、刷新、下载、检查更新。Android 加载时刷新变为停止，最右侧铃铛管理后台提醒。两端均由用户点击检查更新，读取 GitHub 最新正式版的 client-vX.Y.Z 标签，确认后交给系统浏览器下载对应附件。请保留 Echo1017.apk 与 Echo1017.exe 文件名。
 
 在 Android 客户端登录 chat.10171017.xyz，点击铃铛开启提醒，允许通知。部分系统还需手动放行自启动和后台运行。低优先级常驻通知显示连接状态，消息使用系统默认通知声音。点击消息打开会话。关闭提醒会停止服务和开机恢复。应用复用本站的 1017K 会话，独立于网页通知偏好。断网、强行停止、系统省电或会话过期期间可能漏收，重连不补发历史通知。
+
+[客户端下载](https://how2pl4y.github.io/acg-nav-worker/) · [Android](https://how2pl4y.github.io/acg-nav-worker/Echo1017.apk) · [Windows](https://how2pl4y.github.io/acg-nav-worker/Echo1017.exe)
+
+下载工作流从 GitHub Releases 的 latest 正式版读取附件并对照 GitHub 的 SHA-256 摘要。校验后将两个原文件、SHA256SUMS.txt 和 latest.json 一起部署至 Pages。客户端读取这份清单并使用固定的 github.io 下载地址。发布时应先将三个文件传到草稿，再公开发布。必要时可手动运行 Publish client downloads 重新同步。
