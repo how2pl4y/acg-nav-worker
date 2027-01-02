@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="#1017 ECHO">
-  <title>1017 Echo — 180-degree rotational symmetry</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="ECHO #1017">
+  <title>ECHO #1017 — 180-degree rotational symmetry</title>
   <desc>Center (64,64). Uniform 6-unit stroke. Three equal 32-unit horizontal intervals. Slope -1/8. Two congruent triangles, base 18 and altitude 32.</desc>
   <defs><linearGradient id="signal-gradient" x1="16" y1="70" x2="112" y2="58" gradientUnits="userSpaceOnUse"><stop stop-color="#329FC4"/><stop offset="1" stop-color="#87CEEB"/></linearGradient></defs>
   <path d="M48 20 V84 L16 70 L112 58 L80 44 V108" fill="none" stroke="url(#signal-gradient)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>

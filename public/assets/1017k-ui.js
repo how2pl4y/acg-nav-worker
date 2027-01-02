@@ -208,7 +208,7 @@ sheet.replaceSync(`
   min-height: 44px;
   align-items: center;
   color-scheme: light dark;
-  --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
+  --ui-font: "LXGW WenKai", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
   font: 500 14px/1.55 var(--ui-font);
   font-kerning: normal;
   font-optical-sizing: auto;

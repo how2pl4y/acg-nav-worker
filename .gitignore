@@ -14,3 +14,6 @@ package-lock.json
 Thumbs.db
 .idea/
 .vscode/
+
+# Local source font, only outlined logos ship
+/tools/fonts/Minecraft.ttf

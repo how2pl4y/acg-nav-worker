@@ -1,3 +1,4 @@
+export { DailyIntro } from "../src/worker.js";
 import app from "../src/index.js";
 
 // Miniflare's HTTP proxy substitutes its loopback Host and Fetch Mode.
