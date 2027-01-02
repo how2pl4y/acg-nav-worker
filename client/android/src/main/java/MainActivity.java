@@ -118,8 +118,8 @@ public class MainActivity extends Activity {
                 transfers.install(); updateNav();
                 if(resumed && Inbox.isChat(url)) {
                     Inbox.visible=true;
-                    if(Inbox.enabled(this)) Inbox.start(this);
-                    else if(!Inbox.prefs(this).contains("enabled")) inboxOptions();
+                    if(Inbox.enabled(MainActivity.this)) Inbox.start(MainActivity.this);
+                    else if(!Inbox.prefs(MainActivity.this).contains("enabled")) inboxOptions();
                 } else Inbox.visible=false;
                 if(!passkeys && !warned && "key.10171017.xyz".equals(Uri.parse(url).getHost())){
                     toast("当前 WebView 不支持通行密钥，请更新系统 WebView 或使用密码登录");
