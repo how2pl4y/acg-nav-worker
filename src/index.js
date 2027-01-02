@@ -642,6 +642,7 @@ async function handleHome(request, env) {
       width:100%; height:100%; max-width:none; max-height:none;
       background:transparent; overflow:hidden; cursor:pointer;
     }
+    #echo-intro[open] { display:flex; align-items:center; justify-content:center }
     #echo-intro::backdrop { background:transparent }
     #echo-intro .paper { position:absolute; inset:0; background:#fbfcfd }
     #echo-intro img { position:relative; width:100%; height:100%; display:block; transform-origin:50% 50% }
@@ -650,6 +651,19 @@ async function handleHome(request, env) {
       top:max(10px,env(safe-area-inset-top)); background:transparent;
       padding:12px 16px; color:#647786; cursor:pointer;
       border:none; font:13px var(--font);
+    }
+    @media (max-width:560px), (max-height:560px) {
+      /* 放大透明画布的短边，保持字标居中。位移和缩放由归位动画独占。 */
+      #echo-intro { height:100dvh; overflow:clip }
+      #echo-intro img {
+        flex:none; width:clamp(100%,560px,142%); height:clamp(100%,560px,142%);
+        max-width:none; max-height:none;
+      }
+      #echo-intro button {
+        min-height:48px; min-width:64px; font-size:15px;
+        top:calc(6px + env(safe-area-inset-top,0px));
+        right:calc(6px + env(safe-area-inset-right,0px));
+      }
     }
     #echo-intro button:focus-visible { outline:none; text-decoration:underline; text-underline-offset:5px; text-decoration-color:#afc2cd }
     /* 保留标题的布局尺寸，整个移动过程中只显示动画里的标志。 */
@@ -694,7 +708,7 @@ async function handleHome(request, env) {
         image.onload = image.onerror = null;
         if (flight) flight.onfinish = null;
         removeEventListener("pagehide", end);
-        removeEventListener("resize", end);
+        removeEventListener("resize", retarget);
         motion.removeEventListener("change", end);
         if (box.open) box.close();
         box.remove();
@@ -712,24 +726,33 @@ async function handleHome(request, env) {
         shell.classList.add("echo-arrived");
         end();
       }
-      function land() {
-        // 使用 SVG 自身到视口的坐标变换，确保标志和实际标题逐点重合。
-        const title = document.querySelector(".hero-art");
-        const frame = image.getBoundingClientRect();
-        const ctm = title?.getScreenCTM();
-        if (!ctm || !frame.width || !frame.height || !ctm.a) return end();
+      function landingFrames() {
+        // 画布始终居中。用未变换的布局尺寸计算比例，避免旋转屏幕时重复缩放。
+        const frame = box.getBoundingClientRect();
+        const ctm = document.querySelector(".hero-art")?.getScreenCTM();
+        const scale = Math.min(image.clientWidth / 704, image.clientHeight / 708);
+        if (!ctm?.a || !scale) return null;
         const center = new DOMPoint(208.5,64).matrixTransform(ctm);
         const dx = center.x - frame.left - frame.width/2;
         const dy = center.y - frame.top - frame.height/2;
-        const ratio = ctm.a / Math.min(frame.width/704, frame.height/708);
-        addEventListener("resize", end, { once:true });
-        // 明确给出起止变换，首帧无需等待浏览器计算 CSS 过渡。
-        const target = "translate("+dx+"px,"+dy+"px) scale("+ratio+")";
+        return [
+          {transform:"translate(0px,0px) scale(1)"},
+          {transform:"translate("+dx+"px,"+dy+"px) scale("+(ctm.a/scale)+")"}
+        ];
+      }
+      function retarget() {
+        const frames = landingFrames();
+        if (frames && flight.effect?.setKeyframes) flight.effect.setKeyframes(frames);
+        else end();
+      }
+      function land() {
+        const frames = landingFrames();
+        if (!frames) return end();
         timer = setTimeout(end, 1500);
-        flight = image.animate(
-          [{transform:"translate(0px,0px) scale(1)"}, {transform:target}],
+        flight = image.animate(frames,
           {duration:620, easing:"cubic-bezier(.63,0,.17,1)", fill:"forwards"}
         );
+        addEventListener("resize", retarget);
         flight.onfinish = finishLanding;
         box.querySelector(".paper").animate([{opacity:1}, {opacity:0}],
           {duration:460, delay:120, easing:"ease", fill:"forwards"});
